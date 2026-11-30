@@ -206,7 +206,22 @@ Use one registration PR per model, containing its Base and AGENTS.md experiments
 Each model has its own access check, approvals, results and publication. Split
 models from the same provider too; unavailable models must not hold up others.
 
-RoboEve model-registration pull requests run through
+[Check for new eval models](.github/workflows/model-freshness.yml) runs daily at
+9 a.m. Pacific. It reads the public [AI Gateway catalog](https://ai-gateway.vercel.sh/v1/models)
+and checks main and open PRs before proposing up to three new models per day,
+oldest first. Discovery starts at the last registration batch (November 2,
+2026), so missed days are picked up on the next run. It uses the catalog's
+release date, not the date the Gateway record was created.
+
+For supported model families, each draft contains the Base and AGENTS.md
+experiments, display names and current list pricing. Other tool-capable text
+models appear in the workflow summary for manual review. A closed discovery PR
+stays closed. The summary flags changed list prices on existing registrations
+for review; discovery does not retier models or reprice historical results.
+To preview what it would propose, run the workflow on main with **publish**
+unchecked. Discovery needs no Sandbox, model key, Slack session or user token.
+
+Automated model-registration pull requests run through
 [`model-pr-evals.yml`](.github/workflows/model-pr-evals.yml). The workflow accepts
 only same-repository branches under `v/register-*`. When RoboEve creates one of
 those branches without a pull request,
