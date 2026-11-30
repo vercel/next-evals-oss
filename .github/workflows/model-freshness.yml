@@ -1,0 +1,65 @@
+name: Check for new eval models
+
+on:
+  schedule:
+    - cron: '0 9 * * *'
+      timezone: America/Los_Angeles
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Open draft registrations (unchecked previews only)
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - '.github/workflows/model-freshness.yml'
+      - 'scripts/model-freshness*.mjs'
+
+permissions: {}
+
+jobs:
+  preview:
+    name: Preview model discovery
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: node --test scripts/model-freshness.test.mjs
+      - uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        with:
+          script: |
+            const {discover} = await import(process.env.GITHUB_WORKSPACE + '/scripts/model-freshness.mjs')
+            await discover({github, context, core, publish:false})
+
+  register:
+    name: Queue draft registrations
+    needs: preview
+    if: >-
+      github.repository == 'vercel/next-evals-oss' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish))
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: register-new-eval-models
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      actions: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        with:
+          script: |
+            const {discover} = await import(process.env.GITHUB_WORKSPACE + '/scripts/model-freshness.mjs')
+            await discover({github, context, core, publish:true})
