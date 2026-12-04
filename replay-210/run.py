@@ -10,11 +10,14 @@ work=Path(tempfile.mkdtemp(dir=os.environ['RUNNER_TEMP']))
 def run(*args,**kwargs): return subprocess.run(args,cwd=work,check=True,**kwargs)
 pkg=json.loads((suite/'package.json').read_text()); pkg['dependencies']['next']=version
 pkg['devDependencies']['vitest']='3.2.7'
+if task.startswith('agent-028'):
+ pkg['devDependencies']['@playwright/test']=json.loads((revised/'package.json').read_text())['devDependencies']['@playwright/test']
 pkg['overrides']={**pkg.get('overrides',{}),'tinypool':'2.1.2'}
 (work/'package.json').write_text(json.dumps(pkg))
 run('npm','install','--legacy-peer-deps','--no-audit','--no-fund')
 installed=json.loads((work/'node_modules/next/package.json').read_text())['version'];assert installed==version
 font=task.startswith('agent-028')
+if font:run('node_modules/.bin/playwright','install','--with-deps','chromium')
 # No matcher is stubbed to pass. An unexpected call to the unavailable model
 # matcher (e.g. the alternate-presentation fallback) must fail the replay.
 (work/'__agent_eval__').mkdir()
@@ -37,7 +40,27 @@ def execute(case,control=None):
  for path,expected in case['sourceBlobs'].items():
   data=(work/path).read_bytes()
   assert hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest()==expected
- if control in ('inherited','nested-text','overridden-text'):
+ if control=='props-style-variable':
+  p=work/'app/BlogHeader.tsx';s=p.read_text()
+  assert '<header>' in s and 'const roboto = Roboto({' in s and 'function BlogHeader()' in s
+  s=s.replace('function BlogHeader()', 'function BlogHeader({ title, subtitle }: { title: string; subtitle: string })')
+  s=s.replace('const roboto = Roboto({', "const roboto = Roboto({ variable: '--blog-subtitle', ")
+  s=s.replace('<header>', '<header className={roboto.variable}>').replace('className={playfairDisplay.className}>My Personal Blog', 'style={{ fontFamily: playfairDisplay.style.fontFamily }}>{title}')
+  s=s.replace('className={roboto.className}>Thoughts, ideas, and musings', 'style={{ fontFamily: "var(--blog-subtitle)" }}>{subtitle}')
+  p.write_text(s)
+  p=work/'app/page.tsx';s=p.read_text();assert '<BlogHeader />' in s
+  p.write_text(s.replace('<BlogHeader />','<BlogHeader title="My Personal Blog" subtitle="Thoughts, ideas, and musings" />'))
+ elif control=='rounded-values':
+  p=work/'components/request-metadata.tsx';s=p.read_text()
+  assert 'new Date().toISOString()' in s and 'const sample = Math.random()' in s
+  s=s.replace('new Date().toISOString()', 'new Date().toISOString().slice(0, 16)')
+  # The readiness request and first two measured requests get the same
+  # displayed sample. The underlying sample is still generated per request.
+  s=s.replace('const sample = Math.random()', '''const state = globalThis as typeof globalThis & { replayCalls?: number }
+  state.replayCalls = (state.replayCalls ?? 0) + 1
+  const sample = ((state.replayCalls <= 4 ? 0.2 : 0.8) + Math.random() * 0.01).toFixed(1)''')
+  p.write_text(s)
+ elif control in ('inherited','nested-text','overridden-text'):
   p=work/'app/BlogHeader.tsx';s=p.read_text()
   heading='<h1 className={playfairDisplay.className}>My Personal Blog</h1>'
   sub='<p className={roboto.className}>Thoughts, ideas, and musings</p>'
@@ -69,7 +92,7 @@ def execute(case,control=None):
   failed=[a for a in assertions if a['status']=='failed']
   expected='applies Playfair Display to the heading and Roboto to the subtitle' if font else 'generates fresh metadata for each production request'
   assert rc!=0 and len(failed)==1 and failed[0]['title']==expected,verdicts
-  reason=('p: musings' if control=='overridden-text' else 'h1: My Personal Blog') if font else 'sample'
+  reason=('subtitle font' if control=='overridden-text' else 'heading font') if font else 'sample variation'
   assert reason in str(failed[0]['failureMessages']),failed
  else:
   assert rc==0 and sum(x=='passed' for x in verdicts.values())==2,verdicts
@@ -77,5 +100,8 @@ def execute(case,control=None):
 for c in cases:execute(c)
 execute(cases[0],'negative-control')
 if font:
- for control in ('inherited','nested-text','overridden-text'):
+ for control in ('inherited','nested-text','overridden-text','props-style-variable'):
   execute(cases[0],control)
+
+else:
+ execute(cases[0],'rounded-values')
