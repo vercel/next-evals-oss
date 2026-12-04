@@ -55,7 +55,7 @@ def execute(case,control=False):
   failed=[a for a in assertions if a['status']=='failed']
   expected='applies Playfair Display to the heading and Roboto to the subtitle' if font else 'generates fresh metadata for each production request'
   assert rc!=0 and len(failed)==1 and failed[0]['title']==expected,verdicts
-  assert ('eval-playfair' if font else 'sample') in str(failed[0]['failureMessages'])
+  assert ('eval-roboto' if font else 'sample') in str(failed[0]['failureMessages'])
  else:
   assert rc==0 and sum(x=='passed' for x in verdicts.values())==2,verdicts
  print('VERIFIED',name,json.dumps(verdicts),flush=True)
