@@ -1,0 +1,52 @@
+name: Replay saved font and metadata submissions
+on:
+  push:
+    branches: [codex/regrade-16-5-font-request-210]
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ['16.4.6', '16.5.0']
+        task: ['agent-028-prefer-next-font', 'agent-035-connection-dynamic']
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          sparse-checkout: replay-210
+          persist-credentials: false
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          repository: vercel/next.js
+          ref: 3452ebbcf93236ef9b9c6c1db5e2d706d722deb9
+          path: suite
+          sparse-checkout: evals/evals/${{ matrix.task }}
+          persist-credentials: false
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          repository: vercel/next.js
+          ref: ee4899b9bb6888ff641a4703fbcacefaa89fbf6e
+          path: grader
+          sparse-checkout: |
+            evals/evals/${{ matrix.task }}
+            evals/lib
+          persist-credentials: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+        with:
+          node-version: '22'
+      - name: Replay the original source and verify a negative control
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+          VERSION: ${{ matrix.version }}
+          TASK: ${{ matrix.task }}
+        run: python3 replay-210/run.py
+      - name: Retain individual assertions
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: replay-${{ matrix.version }}-${{ matrix.task }}
+          path: replay-output
+          if-no-files-found: warn
