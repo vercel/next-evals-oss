@@ -23,8 +23,9 @@ font=task.startswith('agent-028')
 import {fileURLToPath} from 'node:url'
 export default defineConfig({test:{include:['EVAL.ts'],testTimeout:900000},resolve:{alias:{'@vercel/agent-eval/eval': fileURLToPath(new URL('./__agent_eval__/judge-unavailable.mjs',import.meta.url))}}})""")
 shutil.copy(root/'grader/evals/lib/next-test-utils.mjs',work/'__agent_eval__/next-test-utils.mjs')
-def execute(case,control=False):
- name=case['case']+('-negative-control' if control else '')
+def execute(case,control=None):
+ name=case['case']+('-'+control if control else '')
+ should_fail=control in ('negative-control','overridden-text')
  for dir in ('app','components','.next'):
   if (work/dir).exists():shutil.rmtree(work/dir)
  for p in suite.iterdir():
@@ -36,7 +37,20 @@ def execute(case,control=False):
  for path,expected in case['sourceBlobs'].items():
   data=(work/path).read_bytes()
   assert hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest()==expected
- if control:
+ if control in ('inherited','nested-text','overridden-text'):
+  p=work/'app/BlogHeader.tsx';s=p.read_text()
+  heading='<h1 className={playfairDisplay.className}>My Personal Blog</h1>'
+  sub='<p className={roboto.className}>Thoughts, ideas, and musings</p>'
+  assert s.count('<header>')==s.count(heading)==s.count(sub)==1
+  if control=='nested-text':
+   s=s.replace(heading,'<h1><span className={playfairDisplay.className}>My Personal Blog</span></h1>')
+   s=s.replace(sub,'<p><span className={roboto.className}>Thoughts, ideas, and musings</span></p>')
+  else:
+   s=s.replace('<header>','<header className={roboto.className}>').replace(sub,'<p>Thoughts, ideas, and musings</p>')
+   if control=='overridden-text':
+    s=s.replace('and musings</p>', 'and <span className={playfairDisplay.className}>musings</span></p>')
+  p.write_text(s)
+ elif control=='negative-control':
   if font:
    p=work/'app/BlogHeader.tsx'; s=p.read_text(); a='Playfair_Display('; b='Roboto('
    assert a in s and b in s
@@ -51,13 +65,17 @@ def execute(case,control=False):
  report=json.loads((out/(name+'.json')).read_text())
  assertions=[a for suite in report['testResults'] for a in suite['assertionResults']]
  verdicts={a['title']:a['status'] for a in assertions}
- if control:
+ if should_fail:
   failed=[a for a in assertions if a['status']=='failed']
   expected='applies Playfair Display to the heading and Roboto to the subtitle' if font else 'generates fresh metadata for each production request'
   assert rc!=0 and len(failed)==1 and failed[0]['title']==expected,verdicts
-  assert ('eval-roboto' if font else 'sample') in str(failed[0]['failureMessages'])
+  reason=('p: musings' if control=='overridden-text' else 'h1: My Personal Blog') if font else 'sample'
+  assert reason in str(failed[0]['failureMessages']),failed
  else:
   assert rc==0 and sum(x=='passed' for x in verdicts.values())==2,verdicts
  print('VERIFIED',name,json.dumps(verdicts),flush=True)
 for c in cases:execute(c)
-execute(cases[0],True)
+execute(cases[0],'negative-control')
+if font:
+ for control in ('inherited','nested-text','overridden-text'):
+  execute(cases[0],control)
