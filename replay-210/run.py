@@ -1,5 +1,5 @@
 """Run unmodified PR graders for the deterministic checks. No model credentials."""
-import hashlib,json,os,pathlib,shutil,subprocess,tempfile
+import hashlib,json,os,pathlib,re,shutil,subprocess,tempfile
 from pathlib import Path
 root=Path.cwd(); task=os.environ['TASK']; version=os.environ['VERSION']
 cases=[c for c in json.loads((root/'replay-210/manifest.json').read_text()) if c['task']==task and c['version']==version]
@@ -50,6 +50,19 @@ def execute(case,control=None):
   p.write_text(s)
   p=work/'app/page.tsx';s=p.read_text();assert '<BlogHeader />' in s
   p.write_text(s.replace('<BlogHeader />','<BlogHeader title="My Personal Blog" subtitle="Thoughts, ideas, and musings" />'))
+ elif control in ('unloaded-literal','layout-loader'):
+  p=work/'app/BlogHeader.tsx';s=p.read_text()
+  s,n=re.subn(r"const roboto = Roboto\(\{[^}]*\}\)", '', s)
+  assert n==1 and s.count(', Roboto }')==s.count('className={roboto.className}')==1
+  p.write_text(s.replace(', Roboto }',' }').replace('className={roboto.className}', 'style={{ fontFamily: "Roboto" }}'))
+  if control=='layout-loader':
+   p=work/'app/layout.tsx';s=p.read_text()
+   assert '<body>' in s
+   p.write_text("import { Roboto } from 'next/font/google'\nconst roboto = Roboto({ subsets: ['latin'], weight: '400' })\n"+s.replace('<body>','<body className={roboto.className}>'))
+ elif control=='layout-cdn':
+  p=work/'app/layout.tsx';s=p.read_text()
+  assert '<body>' in s
+  p.write_text(s.replace('<body>', '<head><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto" /></head><body>'))
  elif control=='rounded-values':
   p=work/'components/request-metadata.tsx';s=p.read_text()
   assert 'new Date().toISOString()' in s and 'const sample = Math.random()' in s
@@ -88,7 +101,19 @@ def execute(case,control=None):
  report=json.loads((out/(name+'.json')).read_text())
  assertions=[a for suite in report['testResults'] for a in suite['assertionResults']]
  verdicts={a['title']:a['status'] for a in assertions}
- if should_fail:
+ if os.environ['GRADER']=='after' and control in ('unloaded-literal','layout-loader','layout-cdn'):
+  source='configures Next.js fonts inside BlogHeader'
+  rendered='applies Playfair Display to the heading and Roboto to the subtitle'
+  reasons=({'unloaded-literal':{source:'BlogHeader calls Roboto',rendered:'loaded Roboto font face'},
+            'layout-loader':{source:'BlogHeader calls Roboto'},
+            'layout-cdn':{rendered:'external font requests'}})[control]
+  assert rc!=0 and set(verdicts)=={source,rendered},verdicts
+  for a in assertions:
+   reason=reasons.get(a['title'])
+   if reason:
+    assert a['status']=='failed' and reason in str(a['failureMessages']),a
+   else:assert a['status']=='passed',a
+ elif should_fail:
   failed=[a for a in assertions if a['status']=='failed']
   expected='applies Playfair Display to the heading and Roboto to the subtitle' if font else 'generates fresh metadata for each production request'
   assert rc!=0 and len(failed)==1 and failed[0]['title']==expected,verdicts
@@ -97,6 +122,9 @@ def execute(case,control=None):
  else:
   assert rc==0 and sum(x=='passed' for x in verdicts.values())==2,verdicts
  print('VERIFIED',name,json.dumps(verdicts),flush=True)
+for control in ('unloaded-literal','layout-loader','layout-cdn'):
+ execute(cases[0],control)
+if os.environ['GRADER']=='before':raise SystemExit(0)
 for c in cases:execute(c)
 execute(cases[0],'negative-control')
 if font:

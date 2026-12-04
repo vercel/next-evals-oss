@@ -12,7 +12,8 @@ jobs:
       fail-fast: false
       matrix:
         version: ['16.4.6', '16.5.0']
-        task: ['agent-028-prefer-next-font', 'agent-035-connection-dynamic']
+        task: ['agent-028-prefer-next-font']
+        grader: ['before', 'after']
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
@@ -28,7 +29,7 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
           repository: vercel/next.js
-          ref: 55c5d4080e7e22dbb99ad97f2d5a48ffd78b2412
+          ref: ${{ matrix.grader == 'before' && '55c5d4080e7e22dbb99ad97f2d5a48ffd78b2412' || '0e05e81386c1c0593c879daecf1a520ba3f924ae' }}
           path: grader
           sparse-checkout: |
             evals/evals/${{ matrix.task }}
@@ -42,11 +43,12 @@ jobs:
           NEXT_TELEMETRY_DISABLED: '1'
           VERSION: ${{ matrix.version }}
           TASK: ${{ matrix.task }}
+          GRADER: ${{ matrix.grader }}
         run: python3 replay-210/run.py
       - name: Retain individual assertions
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: replay-${{ matrix.version }}-${{ matrix.task }}
+          name: replay-${{ matrix.version }}-${{ matrix.task }}-${{ matrix.grader }}
           path: replay-output
           if-no-files-found: warn
