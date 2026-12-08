@@ -1,0 +1,168 @@
+{
+  "status": "passed",
+  "duration": 135.211,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "codex-cli 0.174.0"
+  },
+  "usage": {
+    "inputTokens": 54,
+    "outputTokens": 9241,
+    "cacheReadTokens": 516443,
+    "cacheWriteTokens": 39875,
+    "reasoningTokens": 5379,
+    "totalTokens": 565613
+  },
+  "model": "openai/gpt-6-sol?reasoningEffort=high",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 5,
+    "toolCalls": {
+      "file_read": 0,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 22,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 22,
+    "webFetches": [],
+    "filesRead": [],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "/bin/bash -lc \"pwd && rg --files -g 'AGENTS.md' -g '\"'!node_modules'\"' -g '\"'! .git'\"' .\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"rg --files -g '\"'!node_modules'\"' -g '\"'! .git'\"' | head -80\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"rg -n \\\"\\\\bafter\\\\(|after response|analytics|page.view|pageView\\\" node_modules/next/dist/docs -g '*.md' | head -80\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat node_modules/next/dist/docs/app/api-reference/functions/after.md'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"cat node_modules/next/dist/docs/app/guides/background-jobs.md && sed -n '220,320p' node_modules/next/dist/docs/app/guides/prefetching.md\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat AGENTS.md && cat package.json && cat app/page.tsx && cat app/layout.tsx && cat next.config.ts'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"cat tsconfig.json && rg --files -g '\"'!node_modules'\"' -g '\"'!package-lock.json'\"' .\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git status --short && git log -1 --oneline'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat node_modules/next/dist/docs/app/api-reference/functions/connection.md'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"rg -n \\\"force-dynamic|dynamic =|connection\\\\(\\\\)\\\" node_modules/next/dist/docs/app/api-reference/file-conventions/page.md node_modules/next/dist/docs/app/api-reference/file-conventions/route-segment-config.md node_modules/next/dist/docs/app/getting-started/caching.md | head -70\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git diff -- app/page.tsx && git status --short && cat app/analytics.ts && cat .env.example'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'npm run build'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"git diff -- tsconfig.json && cat tsconfig.json && rg -n '\"'^'\"\\\\.next|\\\\.env' .gitignore\"",
+        "success": false,
+        "exitCode": 1
+      },
+      {
+        "command": "/bin/bash -lc \"node --input-type=module <<'EOF'\nimport assert from 'node:assert/strict'\nimport http from 'node:http'\nimport { spawn } from 'node:child_process'\nimport { performance } from 'node:perf_hooks'\n\nconst pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))\nconst events = []\nconst analytics = http.createServer(async (request, response) => {\n  let body = ''\n  for await (const chunk of request) body += chunk\n  events.push(JSON.parse(body))\n  await pause(2000)\n  response.writeHead(204)\n  response.end()\n})\nawait new Promise((resolve) => analytics.listen(0, '127.0.0.1', resolve))\n\nconst reservation = http.createServer()\nawait new Promise((resolve) => reservation.listen(0, '127.0.0.1', resolve))\nconst appPort = reservation.address().port\nawait new Promise((resolve) => reservation.close(resolve))\n\nconst child = spawn('node', ['node_modules/next/dist/bin/next', 'start', '-p', String(appPort)], {\n  cwd: process.cwd(),\n  env: {\n    ...process.env,\n    ANALYTICS_ENDPOINT: 'http://127.0.0.1:' + analytics.address().port + '/events',\n  },\n  stdio: ['ignore', 'pipe', 'pipe'],\n})\nlet serverOutput = ''\nchild.stdout.on('data', (chunk) => { serverOutput += chunk })\nchild.stderr.on('data', (chunk) => { serverOutput += chunk })\n\ntry {\n  let ready = false\n  for (let attempt = 0; attempt < 60; attempt++) {\n    if (child.exitCode \"'!== null) throw new Error('\"'Next.js exited: ' + serverOutput)\n    try {\n      const response = await fetch('http://127.0.0.1:' + appPort + '/not-found')\n      if (response.status === 404) {\n        ready = true\n        break\n      }\n    } catch {}\n    await pause(100)\n  }\n  assert.ok(ready, 'Next.js did not become ready: ' + serverOutput)\n\n  const start = performance.now()\n  const response = await fetch('http://127.0.0.1:' + appPort + '/')\n  const html = await response.text()\n  const elapsed = Math.round(performance.now() - start)\n  assert.equal(response.status, 200)\n  assert.match(html, /<h1>Welcome<\\\\/h1>/)\n  assert.ok(elapsed < 1500, 'Page response waited for analytics: ' + elapsed + ' ms')\n\n  for (let attempt = 0; attempt < 40 && events.length === 0; attempt++) await pause(50)\n  assert.deepEqual(events, [{ event: 'page_view', path: '/' }])\n  process.stdout.write('Smoke test passed: page responded in ' + elapsed + ' ms; delayed analytics received the page_view event.\\\\n')\n} finally {\n  if (child.exitCode === null) {\n    const exited = new Promise((resolve) => child.once('exit', resolve))\n    child.kill('SIGTERM')\n    await exited\n  }\n  analytics.closeAllConnections()\n  await new Promise((resolve) => analytics.close(resolve))\n}\nEOF\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git diff -- app/page.tsx tsconfig.json && git status --short'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'nl -ba app/page.tsx && nl -ba app/analytics.ts && nl -ba .env.example && nl -ba tsconfig.json | head -40'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"rg -n 'next-env\\\\.d\\\\.ts|\\\\.next/|gitignore' node_modules/next/dist/docs/app -g '*.md' | head -45\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'find .next -maxdepth 2 -type f | head -30 && du -sh .next && ls -ld next-env.d.ts'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git status --short && git diff --check && git diff -- tsconfig.json'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'find __agent_eval__ -maxdepth 2 -type f | head -15'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git show HEAD:.gitignore && cat .gitignore'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git status --short && git diff --check && git diff -- .gitignore'",
+        "success": true,
+        "exitCode": 0
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 54,
+      "outputTokens": 9241,
+      "cacheReadTokens": 516443,
+      "cacheWriteTokens": 39875,
+      "reasoningTokens": 5379,
+      "totalTokens": 565613
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}
