@@ -135,12 +135,6 @@ export function candidates(rows, known, now = Date.now()) {
   };
 }
 
-function insert(text, marker, lines) {
-  if (text.split(marker).length !== 2)
-    throw Error('Could not locate unique registration table: ' + marker);
-  return text.replace(marker, () => marker + '\n' + lines.join('\n'));
-}
-
 export function registration({ row, name, slug, provider, high }) {
   // Only constrained catalog values become code; free-form descriptions never do.
   const label =
@@ -225,29 +219,16 @@ export function registration({ row, name, slug, provider, high }) {
         .slice(at)
         .replace('timeout: 1200', 'timeout: ' + (native ? 1200 : 2400));
   }
-  const exporter = 'scripts/export-results.ts',
-    costs = 'scripts/cost.ts';
-  files[exporter] = insert(
-    insert(
-      read(exporter),
-      'const AGENTS_MD_PAIRS: Record<string, string> = {',
-      ['  ' + quote(slug + '--agents-md') + ': ' + quote(slug) + ','],
-    ),
-    'const MODEL_NAMES: Record<string, string> = {',
-    [
-      '  ' + quote(slug) + ': ' + quote(display) + ',',
-      '  ' +
-        quote(slug + '--agents-md') +
-        ': ' +
-        quote(display + ' + AGENTS.md') +
-        ',',
-    ],
-  );
-  files[costs] = insert(
-    read(costs),
-    'export const MODEL_PRICING: Record<string, Pricing | null> = {',
-    ['  ' + quote(slug) + ': ' + JSON.stringify(rates(row)) + ','],
-  );
+  files['models/' + slug + '.json'] =
+    JSON.stringify(
+      {
+        name: display,
+        pricing: rates(row),
+        agentsMdPair: true,
+      },
+      null,
+      2,
+    ) + '\n';
   return files;
 }
 

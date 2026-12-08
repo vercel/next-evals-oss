@@ -10,6 +10,8 @@
  * subscription rate — a buyer comparing models at today's rack prices.
  */
 
+import { registeredModelPricing } from './models.ts';
+
 /** Token usage for one run, normalized across agent harnesses. */
 export interface Usage {
   input: number;
@@ -39,6 +41,7 @@ export interface Pricing {
  * When adding a model, add its price here or /evals shows N/A for that row.
  */
 export const MODEL_PRICING: Record<string, Pricing | null> = {
+  ...registeredModelPricing(),
   "gpt-6.2-astra-high": {"input":8,"output":40,"cacheRead":0.4,"cacheWrite":10},
   "gpt-6.2-sol-high": {"input":2,"output":10,"cacheRead":0.1,"cacheWrite":2.5},
   "claude-fable-5.2-high": {"input":8,"output":40,"cacheRead":0.2,"cacheWrite":10},

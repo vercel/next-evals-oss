@@ -69,8 +69,9 @@ test('drafts contain board metadata and two matching, standalone configs; only o
     const [c] = candidates([{ ...row, id }], new Set()).found;
     const files = registration(c),
       base = files['experiments/' + c.slug + '.ts'],
-      docs = files['experiments/' + c.slug + '--agents-md.ts'];
-    assert.equal(Object.keys(files).length, 4);
+      docs = files['experiments/' + c.slug + '--agents-md.ts'],
+      meta = JSON.parse(files['models/' + c.slug + '.json']);
+    assert.equal(Object.keys(files).length, 3);
     for (const text of [base, docs]) {
       assert.match(text, /if \(!\(await isNextApp\(sandbox\)\)\) return;/);
       assert.match(text, /runs: releaseEvalRuns\(\)/);
@@ -80,12 +81,9 @@ test('drafts contain board metadata and two matching, standalone configs; only o
       !base.includes('sandbox.writeFiles(') &&
         docs.includes('sandbox.writeFiles('),
     );
-    assert.ok(
-      files['scripts/export-results.ts'].includes(
-        JSON.stringify(c.slug + '--agents-md') + ': ' + JSON.stringify(c.slug),
-      ),
-    );
-    assert.ok(files['scripts/cost.ts'].includes(JSON.stringify(c.slug)));
+    assert.equal(meta.agentsMdPair, true);
+    assert.deepEqual(meta.pricing, rates(row));
+    assert.equal(typeof meta.name, 'string');
     if (c.provider === 'google')
       assert.ok(
         base.includes('vercel/' + id) && base.includes('"context": 100000'),

@@ -239,6 +239,36 @@ test('rejects multi-model registrations before runs or approval notices', () => 
   );
 });
 
+test('accepts a matching per-model metadata file and rejects unrelated model files', () => {
+  const withMetadata: PullRequestFile[] = [
+    ...files,
+    { filename: 'models/gpt-6.1-sol-high.json', status: 'added' },
+  ];
+  const selected = selectModelExperiments(
+    pullRequest,
+    withMetadata,
+    'vercel/next-evals-oss',
+    review,
+  );
+  assert.deepEqual(selected.pairs, [
+    {
+      base: 'gpt-6.1-sol-high',
+      experiments: ['gpt-6.1-sol-high', 'gpt-6.1-sol-high--agents-md'],
+    },
+  ]);
+
+  assert.throws(
+    () =>
+      selectModelExperiments(
+        pullRequest,
+        [...files, { filename: 'models/other-model.json', status: 'added' }],
+        'vercel/next-evals-oss',
+        review,
+      ),
+    /unexpected changed path models\/other-model\.json/,
+  );
+});
+
 test('rejects a missing AGENTS.md pair', () => {
   assert.throws(
     () =>

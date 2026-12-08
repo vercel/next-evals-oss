@@ -249,10 +249,14 @@ export function selectModelExperiments(
     const selectedResult = [...selected].some((name) =>
       file.filename.startsWith(`results/${name}/`),
     );
+    const selectedModelMetadata = bases.some(
+      (base) => file.filename === `models/${base}.json`,
+    );
 
     if (
       (fullExperiment && selected.has(fullExperiment)) ||
       selectedResult ||
+      selectedModelMetadata ||
       SAFE_SUPPORT_FILES.has(file.filename)
     ) {
       continue;
