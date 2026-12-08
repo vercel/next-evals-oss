@@ -1,0 +1,232 @@
+{
+  "status": "passed",
+  "duration": 496.488,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "codex-cli 0.174.0"
+  },
+  "usage": {
+    "inputTokens": 1379,
+    "outputTokens": 10415,
+    "cacheReadTokens": 1251495,
+    "cacheWriteTokens": 51231,
+    "reasoningTokens": 3734,
+    "totalTokens": 1314520
+  },
+  "model": "openai/gpt-6.2-sol?reasoningEffort=high",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 4,
+    "toolCalls": {
+      "file_read": 0,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 36,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 36,
+    "webFetches": [],
+    "filesRead": [],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "/bin/bash -lc \"git status --short && rg --files -g '\"'!package-lock.json'\"' -g '\"'!pnpm-lock.yaml'\"' -g '\"'!yarn.lock'\"'\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"ls -a && rg --files --hidden --no-ignore node_modules/next/dist/docs | rg 'transition|loading|link|navigation'\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"cat AGENTS.md next.config.ts package.json tsconfig.json && sed -n '1,260p' node_modules/next/dist/docs/app/guides/view-transitions.md\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"git diff -- package.json && rg -n 'transitionTypes|ViewTransition' node_modules/next/dist/docs/app/api-reference/components/link.md node_modules/next/dist/docs/app/api-reference/functions node_modules/next/dist/docs/app/api-reference/config && rg -n '\"'^'\"' app lib\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"sed -n '246,500p' node_modules/next/dist/docs/app/guides/view-transitions.md && sed -n '107,170p' node_modules/next/dist/docs/app/api-reference/components/link.md && cat .gitignore\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"node -v && npm -v && npm ls next react react-dom @types/react && ls -a __agent_eval__ && rg -n 'ViewTransition|experimental' node_modules/@types/react/index.d.ts node_modules/@types/react/experimental.d.ts && ls -d /root/.cache/ms-playwright/* /home/vercel-sandbox/.cache/ms-playwright/*\"",
+        "success": false,
+        "exitCode": 2
+      },
+      {
+        "command": "/bin/bash -lc 'git ls-files && ls -a /workspace/..'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"node -e 'const p = require(\\\"next/package.json\\\"); for (const request of [\\\"react\\\", \\\"next/dist/compiled/react\\\", \\\"next/dist/compiled/react-experimental\\\"]) { const r = require(request); process.stdout.write(\"'`${request} ${r.version} ${typeof r.ViewTransition}'\"\\\\n\"'`); } process.stdout.write(JSON.stringify(p.peerDependencies));'\"' && rg -n 'viewTransition|react-experimental|needsExperimentalReact' node_modules/next/dist/shared/lib/modern-browserslist-target.js node_modules/next/dist/build/webpack-config.js node_modules/next/dist/build/next-config-ts node_modules/next/dist/server/config-shared.d.ts node_modules/next/dist/docs/app/api-reference/config/next-config-js && which chromium chromium-browser google-chrome firefox\"",
+        "success": false,
+        "exitCode": 4
+      },
+      {
+        "command": "/bin/bash -lc 'npm install --prefix /tmp/gallery-browser playwright && /tmp/gallery-browser/node_modules/.bin/playwright install chromium'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git diff --check && git status --short'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'npm run build'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'npm run start -- --port 3300'"
+      },
+      {
+        "command": "/bin/bash -lc \"cat > /tmp/gallery-browser/verify.cjs <<'EOF'\nconst assert = require('node:assert/strict')\nconst { chromium } = require('playwright')\n\n;(async () => {\n  const browser = await chromium.launch()\n  const base = process.env.GALLERY_URL || 'http://localhost:3300'\n  try {\n    for (const reducedMotion of ['no-preference', 'reduce']) {\n      const page = await browser.newPage({ reducedMotion })\n      const errors = []\n      page.on('pageerror', error => errors.push(error.message))\n      await page.addInitScript(() => {\n        window.transitions = []\n        window.skeleton = []\n        const watcher = new MutationObserver(() => {\n          const skeleton = document.querySelector('.skeleton-text')\n          if (skeleton) window.skeleton.push(getComputedStyle(skeleton).animationName)\n        })\n        watcher.observe(document, { childList: true, subtree: true })\n        const startViewTransition = document.startViewTransition?.bind(document)\n        if (startViewTransition) {\n          document.startViewTransition = options => {\n            const record = { types: options?.types, animation: [], state: 'pending' }\n            window.transitions.push(record)\n            const transition = startViewTransition(options)\n            transition.ready.then(() => {\n              record.state = 'ready'\n              record.animation = document.getAnimations().map(animation => {\n                const { pseudoElement, target, ...timing } = animation.effect.getTiming()\n                return {\n                  name: animation.animationName,\n                  pseudo: animation.effect.pseudoElement ?? animation.effect.target?.type,\n                  duration: timing.duration,\n                  frames: animation.effect.getKeyframes().map(({ transform, width, height }) => ({ transform, width, height })),\n                }\n              })\n            }, error => { record.state = error.message })\n            return transition\n          }\n        }\n      })\n      await page.goto(base)\n      await page.getByRole('heading', { name: 'Products', exact: true }).waitFor()\n      await page.getByRole('link', { name: /Leather Backpack/ }).click()\n      await page.getByRole('heading', { name: 'Leather Backpack', exact: true }).waitFor()\n      await page.waitForTimeout(500)\n      const forward = await page.evaluate(() => structuredClone(window.transitions))\n      await page.getByRole('link', { name: /Back to products/ }).click()\n      await page.getByRole('heading', { name: 'Products', exact: true }).waitFor()\n      await page.waitForTimeout(500)\n      const back = await page.evaluate(count => window.transitions.slice(count), forward.length)\n      const skeleton = await page.evaluate(() => [...new Set(window.skeleton)])\n      assert.deepEqual(errors, [])\n      console.log(JSON.stringify({ reducedMotion, forward, back, skeleton }, null, 2))\n      await page.close()\n    }\n  } finally {\n    await browser.close()\n  }\n})().catch(error => { console.error(error); process.exitCode = 1 })\nEOF\nnode /tmp/gallery-browser/verify.cjs > /tmp/gallery-browser/results.json\"",
+        "success": false,
+        "exitCode": 1
+      },
+      {
+        "command": "/bin/bash -lc 'git status --short && git diff -- tsconfig.json'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"ldd /home/vercel-sandbox/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell | rg 'not found' && id && cat /etc/os-release\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"npm install --prefix /tmp/gallery-browser @sparticuz/chromium && node -e 'import(\\\"/tmp/gallery-browser/node_modules/@sparticuz/chromium/build/esm/index.js\\\").then(async ({default: c}) => {console.log(await c.executablePath())})'\"",
+        "success": false,
+        "exitCode": 1
+      },
+      {
+        "command": "/bin/bash -lc \"node -e 'const {default: c}=require(\\\"@sparticuz/chromium\\\"); c.executablePath().then(console.log)'\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"rg -n 'LD_LIBRARY_PATH|setupLambdaEnvironment|isRunningInAmazonLinux' /tmp/gallery-browser/node_modules/@sparticuz/chromium/build && ls /tmp/al2023/lib\"",
+        "success": false,
+        "exitCode": 2
+      },
+      {
+        "command": "/bin/bash -lc \"sed -n '75,100p' /tmp/gallery-browser/node_modules/@sparticuz/chromium/build/helper.js && ls /tmp/al2023/lib && LD_LIBRARY_PATH=/tmp/al2023/lib ldd /tmp/chromium | rg 'not found'\"",
+        "success": false,
+        "exitCode": 2
+      },
+      {
+        "command": "/bin/bash -lc \"ls -lh /tmp/gallery-browser/node_modules/@sparticuz/chromium/bin && sed -n '107,150p' /tmp/gallery-browser/node_modules/@sparticuz/chromium/build/index.js && ldd /tmp/chromium | rg 'not found'\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"node -e 'const {inflate}=require(\\\"@sparticuz/chromium\\\"); inflate(require(\\\"node:path\\\").resolve(\\\"node_modules/@sparticuz/chromium/bin/al2023.tar.br\\\")).then(console.log)' && ls /tmp/al2023/lib\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"sed -i 's/chromium.launch()/chromium.launch({ executablePath: \\\"\\\\/tmp\\\\/chromium\\\", args: [\\\"--disable-gpu\\\"] })/' /tmp/gallery-browser/verify.cjs && LD_LIBRARY_PATH=/tmp/al2023/lib node /tmp/gallery-browser/verify.cjs > /tmp/gallery-browser/results.json\""
+      },
+      {
+        "command": "/bin/bash -lc \"rg -n 'types|name|pseudo|state|duration|skeleton|nav-|loading' /tmp/gallery-browser/results.json\"",
+        "success": false,
+        "exitCode": 1
+      },
+      {
+        "command": "/bin/bash -lc 'curl -sS http://localhost:3300 | head -c 350 && ls -l /tmp/gallery-browser/results.json'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"cat /tmp/gallery-browser/results.json | head -n 35 && curl -sS --max-time 3 -o /dev/null -w '%{http_code}\\\\n' http://localhost:3300/product/leather-backpack\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'LD_LIBRARY_PATH=/tmp/al2023/lib /tmp/chromium --version && timeout 12s env DEBUG=pw:api,pw:browser LD_LIBRARY_PATH=/tmp/al2023/lib node /tmp/gallery-browser/verify.cjs'"
+      },
+      {
+        "command": "/bin/bash -lc \"ls -la /tmp/fonts /tmp/fonts/fonts.conf /etc/fonts && sed -n '1,75p' /tmp/gallery-browser/node_modules/@sparticuz/chromium/build/helper.js\"",
+        "success": false,
+        "exitCode": 2
+      },
+      {
+        "command": "/bin/bash -lc 'timeout 18s env FONTCONFIG_PATH=/tmp/fonts LD_LIBRARY_PATH=/tmp/al2023/lib node /tmp/gallery-browser/verify.cjs > /tmp/gallery-browser/results.json'",
+        "success": false,
+        "exitCode": 1
+      },
+      {
+        "command": "/bin/bash -lc \"wc -l /tmp/gallery-browser/results.json && rg -n 'types|name|pseudo|state|duration|skeleton|nav-|loading' /tmp/gallery-browser/results.json\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"curl -sS --no-buffer -D /tmp/gallery-browser/rsc-headers -H 'RSC: 1' http://localhost:3300/product/leather-backpack -o /tmp/gallery-browser/detail.rsc && wc -c /tmp/gallery-browser/detail.rsc && cat /tmp/gallery-browser/rsc-headers\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"sed -n '1,54p' /tmp/gallery-browser/results.json && sed -n '120,182p' /tmp/gallery-browser/results.json && sed -n '427,437p' /tmp/gallery-browser/results.json && git diff --stat\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"ps -eo pid,args | rg 'next start|next-server|verify.cjs'\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"python3 - <<'PY'\nfrom pathlib import Path\np = Path('/tmp/gallery-browser/verify.cjs')\njs = p.read_text()\njs = js.replace(\\\"\\\"\\\"      console.log(JSON.stringify({ reducedMotion, forward, back, skeleton }, null, 2))\n\\\"\\\"\\\", \\\"\\\"\\\"      const forwardNav = forward.find(record => record.types?.includes('nav-forward'))\n      const backNav = back.find(record => record.types?.includes('nav-back'))\n      assert.equal(forwardNav?.state, 'ready')\n      assert.equal(backNav?.state, 'ready')\n      if (reducedMotion === 'no-preference') {\n        const morph = record => record.animation.find(animation => animation.pseudo === '::view-transition-group(product-image-leather-backpack)')\n        assert.deepEqual(morph(forwardNav).frames.map(frame => frame.width), ['266px', '624px'])\n        assert.deepEqual(morph(backNav).frames.map(frame => frame.width), ['624px', '266px'])\n        const offset = (record, side) => record.animation.find(animation => animation.name === 'page-slide' && animation.pseudo.startsWith('::view-transition-' + side)).frames[0].transform\n        assert.match(offset(forwardNav, 'old'), /-48px/)\n        assert.match(offset(forwardNav, 'new'), /[(]48px/)\n        assert.match(offset(backNav, 'old'), /[(]48px/)\n        assert.match(offset(backNav, 'new'), /-48px/)\n        const reveal = forward.find(record => \"'!record.types && record.animation.some(animation => animation.name === '\"'loading-reveal'))\n        assert.equal(reveal.animation.filter(animation => animation.name === 'loading-reveal').length, 2)\n        assert.ok(skeleton.includes('pulse'))\n      } else {\n        assert.deepEqual(skeleton, ['none'])\n        assert.equal([...forward, ...back].flatMap(record => record.animation).filter(animation => animation.duration > 0).length, 0)\n      }\n      await page.goto(base + '/product/leather-backpack')\n      await page.getByRole('heading', { name: 'Leather Backpack', exact: true }).waitFor()\n      await page.waitForTimeout(450)\n      const directLoad = await page.evaluate(() => ({\n        types: window.transitions.map(record => record.types),\n        skeleton: [...new Set(window.skeleton)],\n      }))\n      console.log(JSON.stringify({ reducedMotion, forward: forward.length, back: back.length, skeleton, directLoad }))\n\\\"\\\"\\\")\np.write_text(js)\nPY\nkill 486 && npm run build\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'node_modules/.bin/next start --port 3300 &\ngallery_server_pid=$!\ntrap '\"'kill \\\"\"'$gallery_server_pid\" 2>/dev/null || true'\"' EXIT\nfor gallery_attempt in {1..30}; do\n  if curl -fsS -o /dev/null http://localhost:3300; then break; fi\n  sleep 0.2\ndone\nenv FONTCONFIG_PATH=/tmp/fonts LD_LIBRARY_PATH=/tmp/al2023/lib node /tmp/gallery-browser/verify.cjs\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"python3 - <<'PY'\nfrom pathlib import Path\np = Path('/tmp/gallery-browser/verify.cjs')\njs = p.read_text().replace(\\\"        types: window.transitions.map(record => record.types),\\\", \\\"        animation: window.transitions.flatMap(record => record.animation.map(animation => animation.name)).filter(Boolean),\\\")\njs = js.replace(\\\"      console.log(JSON.stringify({ reducedMotion, forward:\\\", \\\"\\\"\\\"      if (reducedMotion === 'no-preference') {\n        assert.equal(directLoad.animation.filter(name => name === 'loading-reveal').length, 2)\n      } else {\n        assert.deepEqual(directLoad.skeleton, ['none'])\n        assert.deepEqual(directLoad.animation, [])\n      }\n      console.log(JSON.stringify({ reducedMotion, forward:\\\"\\\"\\\")\np.write_text(js)\nPY\nnode_modules/.bin/next start --port 3300 &\ngallery_server_pid=\"'$!\ntrap '\"'kill \\\"\"'$gallery_server_pid\" 2>/dev/null || true'\"' EXIT\nfor gallery_attempt in {1..30}; do\n  if curl -fsS -o /dev/null http://localhost:3300 2>/dev/null; then break; fi\n  sleep 0.2\ndone\nenv FONTCONFIG_PATH=/tmp/fonts LD_LIBRARY_PATH=/tmp/al2023/lib node /tmp/gallery-browser/verify.cjs\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'gallery_artifacts_dir=$(mktemp -d /tmp/gallery-build.XXXXXX) &&\nmv -- .next next-env.d.ts \"$gallery_artifacts_dir\" &&\ngit show HEAD:tsconfig.json > tsconfig.json &&\ngit diff --check &&\ngit status --short'",
+        "success": true,
+        "exitCode": 0
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 1379,
+      "outputTokens": 10415,
+      "cacheReadTokens": 1251495,
+      "cacheWriteTokens": 51231,
+      "reasoningTokens": 3734,
+      "totalTokens": 1314520
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}

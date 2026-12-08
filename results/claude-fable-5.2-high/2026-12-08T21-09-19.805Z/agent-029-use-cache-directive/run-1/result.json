@@ -1,0 +1,100 @@
+{
+  "status": "passed",
+  "duration": 194.343,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "2.1.340 (Claude Code)"
+  },
+  "usage": {
+    "inputTokens": 24,
+    "outputTokens": 5719,
+    "cacheReadTokens": 394505,
+    "cacheWriteTokens": 26199,
+    "totalTokens": 426447
+  },
+  "model": "claude-fable-5.2",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 1,
+    "toolCalls": {
+      "file_read": 0,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 11,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 11,
+    "webFetches": [],
+    "filesRead": [],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "git status --short && git diff && ls -la && cat package.json && find . -path ./node_modules -prune -o -type f -not -path './.git/*' -print | head -50 && ls node_modules/next/package.json && node -e \"console.log(require('next/package.json').version)\"",
+        "success": true
+      },
+      {
+        "command": "for f in next.config.ts lib/db.js app/layout.tsx app/page.tsx __agent_eval__/run.mjs tsconfig.json .gitignore; do echo \"=== $f\"; cat $f; done; ls node_modules/next/dist/docs 2>/dev/null | head",
+        "success": true
+      },
+      {
+        "command": "cd node_modules/next/dist/docs && ls app && find . -iname '*revalidateTag*' -o -iname '*updateTag*' -o -iname '*use-cache*' -o -iname '*cacheTag*' -o -iname '*cacheComponents*' -o -iname '*cacheLife*' | head -20",
+        "success": true
+      },
+      {
+        "command": "cd /workspace/node_modules/next/dist/docs/app/api-reference && cat functions/revalidateTag.md functions/updateTag.md functions/cacheTag.md config/next-config-js/cacheComponents.md; sed -n 1,140p directives/use-cache.md",
+        "success": true
+      },
+      {
+        "command": "cd /workspace && grep -c partialPrefetching node_modules/next/dist/server/config-shared.d.ts node_modules/next/dist/server/config-schema.js; sed -n 1,60p node_modules/next/dist/docs/app/api-reference/config/next-config-js/partialPrefetching.md; grep -n \"partialPrefetching\" -B3 -A12 node_modules/next/dist/server/config-shared.d.ts | head -60",
+        "success": true
+      },
+      {
+        "command": "cat > next.config.ts <<'EOF'\nimport type { NextConfig } from 'next'\n\nconst nextConfig: NextConfig = {\n  cacheComponents: true,\n  partialPrefetching: true,\n}\n\nexport default nextConfig\nEOF\ncat > app/page.tsx <<'EOF'\nimport { cacheTag, revalidateTag } from 'next/cache'\nimport { getAllProducts } from '@/lib/db'\n\nasync function ProductList() {\n  'use cache'\n  cacheTag('products')\n\n  const products = await getAllProducts()\n\n  return (\n    <table>\n      <thead>\n        <tr>\n          <th scope=\"col\">ID</th>\n          <th scope=\"col\">Name</th>\n          <th scope=\"col\">Price</th>\n        </tr>\n      </thead>\n      <tbody>\n        {products.map((product) => (\n          <tr key={product.id}>\n            <td>{product.id}</td>\n            <td>{product.name}</td>\n            <td>${product.price}</td>\n          </tr>\n        ))}\n      </tbody>\n    </table>\n  )\n}\n\nexport default function Page() {\n  async function syncCatalog() {\n    'use server'\n\n    // Mark everything tagged \"products\" as stale without blocking: admins keep\n    // seeing the cached catalog while the next request refreshes it in the\n    // background (stale-while-revalidate).\n    revalidateTag('products', 'max')\n  }\n\n  return (\n    <main>\n      <h1>Product catalog</h1>\n\n      <form action={syncCatalog}>\n        <button type=\"submit\">Sync latest catalog</button>\n      </form>\n\n      <ProductList />\n    </main>\n  )\n}\nEOF\nnpx next build 2>&1 | tail -30",
+        "success": true
+      },
+      {
+        "command": "cp lib/db.js /tmp/db.js.bak && sed -i \"s|  // Simulate database delay|  console.log('DB_QUERY', Date.now())\\n  // Simulate database delay|\" lib/db.js && npx next build >/dev/null 2>&1; (npx next start -p 3457 > /tmp/start.log 2>&1 &) ; sleep 4\ncurl -s localhost:3457/ -o /tmp/p1.html; curl -s localhost:3457/ -o /tmp/p2.html\necho \"queries after 2 GETs: $(grep -c DB_QUERY /tmp/start.log)\"\ngrep -o '<form[^>]*>.\\{0,400\\}' /tmp/p1.html | head -c 700; echo\nACTION=$(grep -o 'name=\"\\$ACTION_ID_[a-f0-9]*\"' /tmp/p1.html | head -1 | sed 's/name=\"//;s/\"//')\necho \"field: $ACTION\"\ncurl -s -o /tmp/post.html -w 'POST status %{http_code} in %{time_total}s\\n' -X POST -F \"$ACTION=\" localhost:3457/\necho \"queries right after POST: $(grep -c DB_QUERY /tmp/start.log)\"\ngrep -c Laptop /tmp/post.html\ncurl -s -o /dev/null -w 'GET %{http_code} %{time_total}s\\n' localhost:3457/; sleep 1\necho \"queries after next GET: $(grep -c DB_QUERY /tmp/start.log)\"\ncurl -s -o /dev/null -w 'GET %{http_code} %{time_total}s\\n' localhost:3457/; sleep 1\necho \"queries after another GET: $(grep -c DB_QUERY /tmp/start.log)\"\ncat /tmp/start.log",
+        "success": true
+      },
+      {
+        "command": "pkill -f \"next start\" ; cp /tmp/db.js.bak lib/db.js && git diff --stat -- lib && npx next build 2>&1 | tail -8 && npx tsc --noEmit && echo TSC_OK; rm -rf .next; git status --short; git diff tsconfig.json",
+        "success": false
+      },
+      {
+        "command": "cd /workspace; pgrep -af \"next\" | head; diff /tmp/db.js.bak lib/db.js && echo DB_RESTORED; git status --short",
+        "success": true
+      },
+      {
+        "command": "cd /workspace; git checkout -- lib/db.js && git status --short lib; npx next build 2>&1 | tail -8 && npx tsc --noEmit && echo TSC_OK; rm -rf .next; git status --short; git diff tsconfig.json",
+        "success": true
+      },
+      {
+        "command": "cd /workspace; rm -f tsconfig.tsbuildinfo; git status --short",
+        "success": true
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 24,
+      "outputTokens": 5719,
+      "cacheReadTokens": 394505,
+      "cacheWriteTokens": 26199,
+      "totalTokens": 426447
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}

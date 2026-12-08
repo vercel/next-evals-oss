@@ -1,0 +1,161 @@
+{
+  "status": "passed",
+  "duration": 116.969,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "codex-cli 0.173.0"
+  },
+  "usage": {
+    "inputTokens": 60,
+    "outputTokens": 7690,
+    "cacheReadTokens": 475116,
+    "cacheWriteTokens": 33715,
+    "reasoningTokens": 3006,
+    "totalTokens": 516581
+  },
+  "model": "openai/gpt-6-sol?reasoningEffort=high",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 5,
+    "toolCalls": {
+      "file_read": 0,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 21,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 21,
+    "webFetches": [],
+    "filesRead": [],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "/bin/bash -lc \"pwd && rg --files -g 'AGENTS.md' -g '\"'!node_modules'\"' -g 'package.json' -g 'app/**' -g 'src/**' -g 'pages/**' | head -80\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"rg -n \\\"refresh\\\\(|revalidatePath|Server Action|server action\\\" node_modules/next/dist/docs -g '*.md' -g '*.mdx' | head -100\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"rg --files -g '\"'!node_modules'\"' | head -160\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"cat node_modules/next/dist/docs/app/api-reference/functions/refresh.md && sed -n '125,170p' node_modules/next/dist/docs/app/guides/server-actions.md && sed -n '1,100p' node_modules/next/dist/docs/app/getting-started/mutating-data.md\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"cat AGENTS.md && cat package.json && sed -n '1,240p' app/page.tsx\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'ls -la && cat tsconfig.json && git status --short'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"sed -n '1,240p' node_modules/next/dist/docs/app/api-reference/functions/cookies.md\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"rg -n \\\"root layout|layout.tsx|Root Layout\\\" node_modules/next/dist/docs/app/getting-started -g '*.md' | head -35\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git diff -- app/page.tsx app/actions.ts app/layout.tsx && git status --short'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'npm run build'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git diff -- tsconfig.json && git status --short'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'npm run start -- --hostname 127.0.0.1 --port 3100'"
+      },
+      {
+        "command": "/bin/bash -lc \"cat .gitignore && sed -n '1,150p' next-env.d.ts\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"curl -sS -D /tmp/notification-get-headers -o /tmp/notification-get-body http://127.0.0.1:3100/ && rg -o 'Notifications:<\"'!-- -->[''^<]+|name=\"'\"\\\\\"'$ACTION_ID_[''^\"]+\"|Turn notifications[''^<]+'\"' /tmp/notification-get-body | head -20 && head -20 /tmp/notification-get-headers\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"python3 - <<'PY'\nfrom html.parser import HTMLParser\nfrom pathlib import Path\nclass FormParser(HTMLParser):\n    def handle_starttag(self, tag, attrs):\n        if tag in ('form','input'):\n            print(tag, dict(attrs))\nFormParser().feed(Path('/tmp/notification-get-body').read_text())\nPY\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"python3 - <<'PY'\nfrom html.parser import HTMLParser\nfrom http.cookiejar import CookieJar\nfrom urllib.parse import urlencode\nfrom urllib.request import build_opener, HTTPCookieProcessor, Request\n\nclass ActionParser(HTMLParser):\n    name = None\n    def handle_starttag(self, tag, attrs):\n        if tag == 'input':\n            name = dict(attrs).get('name', '')\n            if name.startswith('\"'$ACTION_ID_'\"'):\n                self.name = name\n\njar = CookieJar()\nopener = build_opener(HTTPCookieProcessor(jar))\nurl = 'http://127.0.0.1:3100/'\nfor expected in ('On', 'Off'):\n    page = opener.open(url).read().decode()\n    parser = ActionParser()\n    parser.feed(page)\n    assert parser.name, 'Server Action form missing'\n    response = opener.open(Request(url, data=urlencode({parser.name: ''}).encode(), method='POST'))\n    html = response.read().decode()\n    assert response.status == 200, response.status\n    assert response.url == url, response.url\n    assert f'Notifications: {expected}' in html, f'expected {expected} after toggle'\n    print(f'Toggled to {expected}; status={response.status}; URL={response.url}; cookie={[(c.name, c.value) for c in jar]}')\nPY\"",
+        "success": false,
+        "exitCode": 1
+      },
+      {
+        "command": "/bin/bash -lc \"python3 - <<'PY'\nfrom html.parser import HTMLParser\nfrom http.cookiejar import CookieJar\nfrom urllib.parse import urlencode\nfrom urllib.request import build_opener, HTTPCookieProcessor, Request\nclass P(HTMLParser):\n    name = None\n    def handle_starttag(self, tag, attrs):\n        if tag == 'input':\n            name = dict(attrs).get('name', '')\n            if name.startswith('\"'$ACTION_ID_'\"'): self.name = name\njar=CookieJar(); o=build_opener(HTTPCookieProcessor(jar)); u='http://127.0.0.1:3100/'\nbody=o.open(u).read().decode(); p=P(); p.feed(body)\nr=o.open(Request(u,data=urlencode({p.name:''}).encode(),method='POST'))\nh=r.read().decode()\nprint('status',r.status,'url',r.url,'headers',dict(r.headers),'cookies',[(c.name,c.value) for c in jar])\nprint(h[:1200])\nPY\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"python3 - <<'PY'\nfrom html.parser import HTMLParser\nfrom http.cookiejar import CookieJar\nfrom urllib.request import build_opener, HTTPCookieProcessor, Request\nclass P(HTMLParser):\n    name = None\n    def handle_starttag(self, tag, attrs):\n        if tag == 'input':\n            name = dict(attrs).get('name', '')\n            if name.startswith('\"'$ACTION_ID_'\"'): self.name = name\njar=CookieJar(); o=build_opener(HTTPCookieProcessor(jar)); u='http://127.0.0.1:3100/'\nfor expected in ('On','Off'):\n    page=o.open(u).read().decode(); p=P(); p.feed(page)\n    assert p.name, 'Server Action form missing'\n    boundary='notification-check-boundary'\n    data=(f'--{boundary}\\\\r\\\\nContent-Disposition: form-data; name=\\\"{p.name}\\\"\\\\r\\\\n\\\\r\\\\n\\\\r\\\\n--{boundary}--\\\\r\\\\n').encode()\n    r=o.open(Request(u,data=data,headers={'Content-Type':f'multipart/form-data; boundary={boundary}'},method='POST'))\n    html=r.read().decode()\n    assert r.status == 200, r.status\n    assert r.url == u, r.url\n    assert f'Notifications: <\"'!-- -->{expected}'\"' in html, f'expected {expected} after toggle; cookies: {[(c.name,c.value) for c in jar]}'\n    print(f'Toggled to {expected}; status={r.status}; URL={r.url}; cookies={[(c.name,c.value) for c in jar]}')\nPY\"",
+        "success": false,
+        "exitCode": 1
+      },
+      {
+        "command": "/bin/bash -lc \"python3 - <<'PY'\nfrom html.parser import HTMLParser\nfrom urllib.request import Request, urlopen\nclass FormParser(HTMLParser):\n    name = None\n    def handle_starttag(self, tag, attrs):\n        if tag == 'input':\n            name = dict(attrs).get('name', '')\n            if name.startswith('\"'$ACTION_ID_'\"'):\n                self.name = name\nurl = 'http://127.0.0.1:3100/'\ncookie = None\nfor expected, next_cookie in [('On', 'notificationsEnabled=on'), ('Off', 'notificationsEnabled=off')]:\n    headers = {'Cookie': cookie} if cookie else {}\n    page = urlopen(Request(url, headers=headers)).read().decode()\n    form = FormParser()\n    form.feed(page)\n    assert form.name, 'Server Action form missing'\n    boundary = 'notification-check-boundary'\n    data = (f'--{boundary}\\\\r\\\\nContent-Disposition: form-data; name=\\\"{form.name}\\\"\\\\r\\\\n\\\\r\\\\n\\\\r\\\\n--{boundary}--\\\\r\\\\n').encode()\n    response = urlopen(Request(url, data=data, headers={**headers, 'Content-Type': f'multipart/form-data; boundary={boundary}'}, method='POST'))\n    html = response.read().decode()\n    assert response.status == 200 and response.url == url\n    assert f'Notifications: <\"'!-- -->{expected}'\"' in html\n    assert next_cookie in response.headers.get('Set-Cookie', '')\n    print(f'{expected}: status {response.status}, same URL, updated HTML, cookie set')\n    cookie = next_cookie\nPY\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'nl -ba app/actions.ts && nl -ba app/page.tsx && nl -ba app/layout.tsx'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git diff --check && git status --short && git diff --stat && git diff -- tsconfig.json .gitignore'",
+        "success": true,
+        "exitCode": 0
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 60,
+      "outputTokens": 7690,
+      "cacheReadTokens": 475116,
+      "cacheWriteTokens": 33715,
+      "reasoningTokens": 3006,
+      "totalTokens": 516581
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}

@@ -1,0 +1,129 @@
+{
+  "status": "passed",
+  "duration": 203.033,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "codex-cli 0.174.0"
+  },
+  "usage": {
+    "inputTokens": 253,
+    "outputTokens": 3536,
+    "cacheReadTokens": 195870,
+    "cacheWriteTokens": 19766,
+    "reasoningTokens": 914,
+    "totalTokens": 219425
+  },
+  "model": "openai/gpt-6.2-sol?reasoningEffort=high",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 3,
+    "toolCalls": {
+      "file_read": 0,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 15,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 15,
+    "webFetches": [],
+    "filesRead": [],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "/bin/bash -lc 'pwd && git status --short --branch'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"rg --files --hidden -g '\"'!node_modules'\"' -g '\"'!.git'\"' -g '\"'!.next'\"' -g '\"'!package-lock.json'\"' -g '\"'!pnpm-lock.yaml'\"' -g '\"'!yarn.lock'\"'\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"rg --files --hidden -g AGENTS.md -g '\"'!node_modules'\"' -g '\"'!.git'\"' -g '\"'!.next'\"' /workspace /home/vercel-sandbox/.codex\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat package.json tsconfig.json next.config.ts .gitignore && git diff -- package.json'"
+      },
+      {
+        "command": "/bin/bash -lc 'cat pages/index.tsx pages/about.tsx pages/_app.tsx pages/_document.tsx'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'ls -la /workspace /AGENTS.md && node --version && npm --version'",
+        "success": false,
+        "exitCode": 2
+      },
+      {
+        "command": "/bin/bash -lc 'node --version && npm --version && git diff --check && git status --short'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'rmdir pages && npm run build'"
+      },
+      {
+        "command": "/bin/bash -lc 'git diff -- tsconfig.json && git status --short && command -v chromium; command -v google-chrome'",
+        "success": false,
+        "exitCode": 1
+      },
+      {
+        "command": "/bin/bash -lc 'git diff -- tsconfig.json && git status --short && ls -ld .next next-env.d.ts'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'ls -d /home/vercel-sandbox/.cache/ms-playwright /usr/bin/*chrom* /opt/google/chrome 2>/dev/null'",
+        "success": false,
+        "exitCode": 2
+      },
+      {
+        "command": "/bin/bash -lc 'git diff --check && test ! -d pages && rg -n '\"'next/(head|app|document|router)' app; git diff --stat && git diff -- tsconfig.json\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'npm run build'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"node --input-type=module <<'NODE'\nimport assert from 'node:assert/strict'\nimport { spawn } from 'node:child_process'\nimport { once } from 'node:events'\n\nconst server = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', '0'], { stdio: ['ignore', 'pipe', 'pipe'] })\nconst closed = once(server, 'close')\n\ntry {\n  let output = ''\n  let origin\n  for await (const chunk of server.stdout) {\n    output += chunk\n    origin = output.match(/http:\\\\/\\\\/127\\\\.0\\\\.0\\\\.1:\\\\d+/)?.[0]\n    if (origin) break\n  }\n  assert.ok(origin, output)\n\n  const pages = [\n    ['/', 'Home', 'Home Page', 'Welcome to our Next.js app', 'Welcome to our Next.js application\"'!'\"', '/about', 'About'],\n    ['/about', 'About', 'About Us', 'Learn more about us', 'This is the about page of our Next.js application.', '/', 'Home'],\n  ]\n\n  for (const [path, heading, title, description, copy, destination, label] of pages) {\n    const response = await fetch(origin + path)\n    assert.equal(response.status, 200, path)\n    const html = await response.text()\n    for (const expected of [\n      '<html lang=\\\"en\\\">',\n      '<meta name=\\\"viewport\\\" content=\\\"width=device-width, initial-scale=1\\\"/>',\n      '<title>' + title + '</title>',\n      '<meta name=\\\"description\\\" content=\\\"' + description + '\\\"/>',\n      '<h1>' + heading + '</h1>',\n      '<p>' + copy + '</p>',\n      '<a href=\\\"' + destination + '\\\">' + label + '</a>',\n      '<a href=\\\"/contact\\\">Contact</a>',\n    ]) {\n      assert.ok(html.includes(expected), path + ' is missing ' + expected)\n    }\n    assert.equal(html.includes('<link rel=\\\"icon\\\" href=\\\"/favicon.ico\\\"'), path === '/', path)\n    console.log(path + ' returned 200 with the expected content, metadata, and links')\n  }\n\n  for (const path of ['/contact', '/favicon.ico']) {\n    const response = await fetch(origin + path)\n    assert.equal(response.status, 404, path)\n    console.log(path + ' retained its existing 404 status')\n  }\n} finally {\n  server.kill()\n  await closed\n}\nNODE\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'artifact_dir=$(mktemp -d /tmp/next-app-router-build.XXXXXX) && mv -- .next next-env.d.ts \"$artifact_dir/\" && git diff --check && git status --short && rg --files app'",
+        "success": true,
+        "exitCode": 0
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 253,
+      "outputTokens": 3536,
+      "cacheReadTokens": 195870,
+      "cacheWriteTokens": 19766,
+      "reasoningTokens": 914,
+      "totalTokens": 219425
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}

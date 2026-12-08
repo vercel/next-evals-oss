@@ -1,0 +1,102 @@
+{
+  "status": "passed",
+  "duration": 728.451,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "0.0.0-docs/add-vercel-ai-gateway-to-provider-docs-202604061541"
+  },
+  "usage": {
+    "inputTokens": 258364,
+    "outputTokens": 3733,
+    "cacheReadTokens": 1051603,
+    "cacheWriteTokens": 0,
+    "reasoningTokens": 14353,
+    "costUsd": 0
+  },
+  "model": "vercel/google/gemini-4-neon",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 6,
+    "toolCalls": {
+      "file_read": 19,
+      "file_write": 0,
+      "file_edit": 3,
+      "shell": 5,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 4,
+      "grep": 2,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 33,
+    "webFetches": [],
+    "filesRead": [
+      "/workspace/package.json",
+      "/workspace/next.config.ts",
+      "/workspace/app/layout.tsx",
+      "/workspace/app/page.tsx",
+      "/workspace/app/products/[slug]/page.tsx",
+      "/workspace/lib/products.ts",
+      "/workspace/node_modules/next/dist/docs/app/api-reference/config/next-config-js/cacheComponents.md",
+      "/workspace/node_modules/next/dist/docs/app/guides/migrating-to-cache-components.md",
+      "/workspace/node_modules/next/dist/docs/app/api-reference/config/next-config-js/partialPrefetching.md",
+      "/workspace/node_modules/next/dist/docs/app/api-reference/directives/use-cache.md",
+      "/workspace/node_modules/next/dist/docs/app/guides/optimizing-the-static-shell.md",
+      "/workspace/node_modules/next/dist/docs/app/guides/incremental-static-regeneration-cache-components.md",
+      "/workspace/node_modules/next/dist/docs/app/guides/streaming.md",
+      "/workspace/node_modules/next/dist/docs/app/getting-started/caching.md",
+      "/workspace/node_modules/next/dist/docs/app/api-reference/functions/cacheLife.md",
+      "/workspace/tsconfig.json",
+      "/workspace/node_modules/next/dist/docs/app/api-reference/functions/not-found.md",
+      "/workspace/node_modules/next/dist/docs/app/guides/instant-navigation.md",
+      "/workspace/node_modules/next/cache.d.ts"
+    ],
+    "filesModified": [
+      "/workspace/next.config.ts",
+      "/workspace/lib/products.ts",
+      "/workspace/app/products/[slug]/page.tsx"
+    ],
+    "shellCommands": [
+      {
+        "command": "npm run build",
+        "success": true
+      },
+      {
+        "command": "node -e '\nimport { spawn } from \"node:child_process\";\n\nconst port = 3456;\nconst srv = spawn(\"npx\", [\"next\", \"start\", \"-p\", String(port)], { stdio: [\"ignore\", \"pipe\", \"pipe\"] });\n\nawait new Promise((resolve, reject) => {\n  const timer = setTimeout(() => reject(new Error(\"Server start timeout\")), 15000);\n  srv.stdout.on(\"data\", (d) => {\n    const s = d.toString();\n    if (s.includes(\"Ready\")) { clearTimeout(timer); resolve(); }\n  });\n  srv.stderr.on(\"data\", (d) => process.stderr.write(d));\n});\n\nasync function streamUrl(path) {\n  const start = Date.now();\n  const res = await fetch(`http://localhost:${port}${path}`, {\n    headers: { \"Accept-Encoding\": \"identity\" },\n  });\n  const reader = res.body.getReader();\n  const decoder = new TextDecoder();\n  const chunks = [];\n  while (true) {\n    const { done, value } = await reader.read();\n    if (done) break;\n    chunks.push({ ms: Date.now() - start, text: decoder.decode(value) });\n  }\n  const full = chunks.map((c) => c.text).join(\"\");\n  return { status: res.status, chunks, full };\n}\n\ntry {\n  // 1. Cold request lamp EUR\n  const r1 = await streamUrl(\"/products/lamp?currency=EUR\");\n  console.log(\"=== Cold /products/lamp?currency=EUR ===\");\n  for (const [i, c] of r1.chunks.entries()) {\n    console.log(`chunk ${i} (+${c.ms}ms):`, {\n      hasNav: c.text.includes(\"Signal Shop\"),\n      hasFrame: c.text.includes(\"Signal Shop collection\"),\n      hasProdFallback: c.text.includes(\"Loading product...\"),\n      hasRelHeading: c.text.includes(\"Related products\"),\n      hasRelFallback: c.text.includes(\"Loading related products...\"),\n      hasBrassLamp: c.text.includes(\"Brass lamp\"),\n      hasEUR: c.text.includes(\"EUR 110.40\"),\n      hasStoneVase: c.text.includes(\"Stone vase\"),\n    });\n  }\n\n  // 2. Warm request lamp EUR (should reuse cached product details!)\n  const r2 = await streamUrl(\"/products/lamp?currency=EUR\");\n  console.log(\"=== Warm /products/lamp?currency=EUR ===\");\n  for (const [i, c] of r2.chunks.entries()) {\n    console.log(`chunk ${i} (+${c.ms}ms):`, {\n      hasFrame: c.text.includes(\"Signal Shop collection\"),\n      hasBrassLamp: c.text.includes(\"Brass lamp\"),\n      hasEUR: c.text.includes(\"EUR 110.40\"),\n      hasStoneVase: c.text.includes(\"Stone vase\"),\n    });\n  }\n\n  // 3. lamp default USD\n  const r3 = await streamUrl(\"/products/lamp\");\n  console.log(\"=== /products/lamp (USD) ===\", {\n    hasBrassLamp: r3.full.includes(\"Brass lamp\"),\n    hasUSD: r3.full.includes(\"USD 120.00\"),\n    hasEUR: r3.full.includes(\"EUR 110.40\"),\n    hasStoneVase: r3.full.includes(\"Stone vase\"),\n  });\n\n  // 4. vase EUR\n  const r4 = await streamUrl(\"/products/vase?currency=EUR\");\n  console.log(\"=== /products/vase?currency=EUR ===\", {\n    hasStoneVase: r4.full.includes(\"Stone vase\"),\n    hasEUR: r4.full.includes(\"EUR 73.60\"),\n    hasBrassLamp: r4.full.includes(\"Brass lamp\"),\n  });\n\n  // 5. missing product\n  const r5 = await streamUrl(\"/products/missing\");\n  console.log(\"=== /products/missing ===\", {\n    status: r5.status,\n    hasNoIndex: r5.full.includes(\"noindex\"),\n    has404: r5.full.includes(\"404\") || r5.full.includes(\"NEXT_HTTP_ERROR_FALLBACK;404\"),\n  });\n} finally {\n  srv.kill(\"SIGTERM\");\n}\n'",
+        "success": true
+      },
+      {
+        "command": "node -e '\nimport { spawn } from \"node:child_process\";\n\nconst port = 3457;\nconst srv = spawn(\"npx\", [\"next\", \"dev\", \"-p\", String(port)], { stdio: [\"ignore\", \"pipe\", \"pipe\"] });\n\nlet logs = \"\";\nsrv.stdout.on(\"data\", (d) => { logs += d.toString(); });\nsrv.stderr.on(\"data\", (d) => { logs += d.toString(); });\n\nawait new Promise((resolve, reject) => {\n  const timer = setTimeout(() => reject(new Error(\"Dev server timeout\\n\" + logs)), 20000);\n  const check = setInterval(() => {\n    if (logs.includes(\"Ready\")) { clearTimeout(timer); clearInterval(check); resolve(); }\n  }, 100);\n});\n\ntry {\n  const r1 = await fetch(`http://localhost:${port}/`);\n  await r1.text();\n  const r2 = await fetch(`http://localhost:${port}/products/lamp?currency=EUR`);\n  await r2.text();\n  await new Promise((r) => setTimeout(r, 1500));\n  console.log(\"=== DEV LOGS ===\");\n  console.log(logs);\n} finally {\n  srv.kill(\"SIGTERM\");\n}\n'",
+        "success": true
+      },
+      {
+        "command": "git status && git diff",
+        "success": true
+      },
+      {
+        "command": "npm run build && npx tsc --noEmit",
+        "success": true
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 258364,
+      "outputTokens": 3733,
+      "cacheReadTokens": 1051603,
+      "cacheWriteTokens": 0,
+      "reasoningTokens": 14353,
+      "costUsd": 0
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}

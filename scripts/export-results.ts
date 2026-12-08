@@ -58,6 +58,9 @@ interface AgentResult {
 // both cost pricing (per eval) and the docs-impact merge resolve the same base.
 const AGENTS_MD_PAIRS: Record<string, string> = {
   "gpt-6.2-astra-high--agents-md": "gpt-6.2-astra-high",
+  "gpt-6.2-sol-high--agents-md": "gpt-6.2-sol-high",
+  "claude-fable-5.2-high--agents-md": "claude-fable-5.2-high",
+  "gemini-4-neon--agents-md": "gemini-4-neon",
   'pixel-canary--agents-md': 'pixel-canary',
   'claude-fable-5.1--agents-md': 'claude-fable-5.1',
   'claude-fable-5--agents-md': 'claude-fable-5',
@@ -169,6 +172,12 @@ const TIER_1 = new Set<string>(TIER_ONE_EXPERIMENTS);
 const MODEL_NAMES: Record<string, string> = {
   "gpt-6.2-astra-high": "GPT-6.2 Astra (high)",
   "gpt-6.2-astra-high--agents-md": "GPT-6.2 Astra (high) + AGENTS.md",
+  "gpt-6.2-sol-high": "GPT-6.2 Sol (high)",
+  "gpt-6.2-sol-high--agents-md": "GPT-6.2 Sol (high) + AGENTS.md",
+  "claude-fable-5.2-high": "Claude Fable 5.2 (high)",
+  "claude-fable-5.2-high--agents-md": "Claude Fable 5.2 (high) + AGENTS.md",
+  "gemini-4-neon": "Gemini 4 Neon",
+  "gemini-4-neon--agents-md": "Gemini 4 Neon + AGENTS.md",
   'pixel-canary': 'Pixel Canary',
   'pixel-canary--agents-md': 'Pixel Canary + AGENTS.md',
   'claude-fable-5.1': 'Claude Fable 5.1 (high)',

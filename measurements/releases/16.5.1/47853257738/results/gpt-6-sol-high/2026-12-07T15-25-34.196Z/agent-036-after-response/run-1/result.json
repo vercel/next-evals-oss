@@ -1,0 +1,128 @@
+{
+  "status": "passed",
+  "duration": 146.642,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "codex-cli 0.174.0"
+  },
+  "usage": {
+    "inputTokens": 259,
+    "outputTokens": 5343,
+    "cacheReadTokens": 210185,
+    "cacheWriteTokens": 19002,
+    "reasoningTokens": 2944,
+    "totalTokens": 234789
+  },
+  "model": "openai/gpt-6-sol?reasoningEffort=high",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 4,
+    "toolCalls": {
+      "file_read": 0,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 14,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 14,
+    "webFetches": [],
+    "filesRead": [],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "/bin/bash -lc 'ls -la'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"pwd && rg --files -g 'AGENTS.md' -g 'package.json' -g 'app/**' -g 'src/**' -g 'pages/**' -g '\"'!node_modules'\"' | head -200\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat package.json app/page.tsx app/layout.tsx next.config.ts tsconfig.json'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"git status --short && rg -n \\\"analytics|after\\\\(|unstable_after|sendBeacon|page.view|track\\\" app package.json next.config.ts /workspace/AGENTS.md /AGENTS.md 2>/dev/null\"",
+        "success": false,
+        "exitCode": 2
+      },
+      {
+        "command": "/bin/bash -lc 'git diff -- app/page.tsx && cat lib/analytics.ts && git status --short'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'npm run build'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git diff -- tsconfig.json && git status --short'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"cat .gitignore && rg -n 'ANALYTICS_ENDPOINT|ANALYTICS_API_KEY' . -g '\"'!node_modules'\"' -g '\"'!.next'\"' -g '\"'!package-lock.json'\"'\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"node --input-type=module <<'NODE'\nimport http from 'node:http'\nimport { spawn } from 'node:child_process'\n\nconst analytics = http.createServer(async (request, response) => {\n  for await (const _chunk of request) {}\n  setTimeout(() => {\n    response.writeHead(204)\n    response.end()\n  }, 1500)\n})\nawait new Promise(resolve => analytics.listen(0, '127.0.0.1', resolve))\nconst analyticsPort = analytics.address().port\nconst appPort = 31000 + Math.floor(Math.random() * 10000)\nconst app = spawn('node', ['node_modules/next/dist/bin/next', 'start', '-p', String(appPort)], {\n  env: { ...process.env, ANALYTICS_ENDPOINT: \"'`http://127.0.0.1:${analyticsPort}/events` },\n  stdio: '\"'pipe',\n})\nlet appOutput = ''\napp.stdout.on('data', chunk => { appOutput += chunk })\napp.stderr.on('data', chunk => { appOutput += chunk })\ntry {\n  let ready = false\n  for (let attempt = 0; attempt < 50; attempt++) {\n    if (app.exitCode \"'!== null) throw new Error(`Next exited: ${appOutput}`)\n    try {\n      const response = await fetch(`http://127.0.0.1:${appPort}/`)\n      await response.text()\n      ready = true\n      break\n    } catch {\n      await new Promise(resolve => setTimeout(resolve, 100))\n    }\n  }\n  if (!ready) throw new Error(`Next did not start: ${appOutput}`)\n  const start = Date.now()\n  const response = await fetch(`http://127.0.0.1:${appPort}/`)\n  const body = await response.text()\n  const duration = Date.now() - start\n  console.log(JSON.stringify({ status: response.status, hasWelcome: body.includes('\"'<h1>Welcome</h1>'), responseMs: duration, analyticsDelayMs: 1500 }))\n  if (response.status \"'!== 200 || !body.includes('\"'<h1>Welcome</h1>') || duration >= 1500) process.exitCode = 1\n} finally {\n  app.kill()\n  analytics.close()\n}\nNODE\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git restore -- tsconfig.json'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"python - <<'PY'\nfrom pathlib import Path\nimport shutil\n\nroot = Path('/workspace')\nnext_build = root / '.next'\nnext_types = root / 'next-env.d.ts'\nif next_build.is_dir():\n    shutil.rmtree(next_build)\nif next_types.is_file():\n    next_types.unlink()\nPY\"",
+        "success": false,
+        "exitCode": 127
+      },
+      {
+        "command": "/bin/bash -lc \"python3 - <<'PY'\nfrom pathlib import Path\nimport shutil\n\nroot = Path('/workspace')\nnext_build = root / '.next'\nnext_types = root / 'next-env.d.ts'\nif next_build.is_dir():\n    shutil.rmtree(next_build)\nif next_types.is_file():\n    next_types.unlink()\nPY\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git status --short && git diff --check'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'nl -ba app/page.tsx && nl -ba lib/analytics.ts'",
+        "success": true,
+        "exitCode": 0
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 259,
+      "outputTokens": 5343,
+      "cacheReadTokens": 210185,
+      "cacheWriteTokens": 19002,
+      "reasoningTokens": 2944,
+      "totalTokens": 234789
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}

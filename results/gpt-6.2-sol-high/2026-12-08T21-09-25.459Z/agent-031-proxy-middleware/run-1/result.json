@@ -1,0 +1,133 @@
+{
+  "status": "passed",
+  "duration": 184.921,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "codex-cli 0.174.0"
+  },
+  "usage": {
+    "inputTokens": 189,
+    "outputTokens": 3455,
+    "cacheReadTokens": 115378,
+    "cacheWriteTokens": 18489,
+    "reasoningTokens": 898,
+    "totalTokens": 137511
+  },
+  "model": "openai/gpt-6.2-sol?reasoningEffort=high",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 3,
+    "toolCalls": {
+      "file_read": 0,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 15,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 15,
+    "webFetches": [],
+    "filesRead": [],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "/bin/bash -lc 'git status --short'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"rg --files --hidden -g '\"'!node_modules'\"' -g '\"'!.git'\"' -g '\"'!'\"\\\\.next' -g 'AGENTS.md' -g 'package.json' -g '*middleware*' -g '*proxy*' -g 'next.config.*' -g '*lock*' -g 'tsconfig.json'\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'ls -la'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"rg --files --hidden app -g '\"'!.git'\"'\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'for file in /AGENTS.md /workspace/AGENTS.md; do if test -f \"$file\"; then cat \"$file\"; fi; done'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat package.json next.config.ts tsconfig.json .gitignore'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"node -p 'require(\\\"next/package.json\\\").version'\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'node --version'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat app/page.tsx app/layout.tsx'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"rg -n -m 2 'middleware.*deprecated|regexp:.*\\\\.\\\\*|matchers.*\\\\[\\\\{' node_modules/next/dist/server/next-server.js node_modules/next/dist/build/index.js node_modules/next/dist/server/lib/router-utils/setup-dev-bundler.js node_modules/next/dist/build/analysis/get-page-static-info.js\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git diff -- package.json'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"rg -n -m 3 'middleware.*(deprecated|convention)|Please use.*proxy|PROXY_FILENAME' node_modules/next/dist/build/analysis/get-page-static-info.js node_modules/next/dist/build/index.js node_modules/next/dist/server/lib/router-utils/setup-dev-bundler.js\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'node_modules/.bin/tsc --noEmit --incremental false'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"python3 -u - <<'PY'\nimport os\nimport re\nimport shutil\nimport socket\nimport subprocess\nimport tempfile\nimport time\nimport urllib.error\nimport urllib.request\nimport uuid\nfrom pathlib import Path\n\nwith tempfile.TemporaryDirectory(prefix='next-request-id-') as directory:\n    project = Path(directory)\n    shutil.copytree('app', project / 'app')\n    for name in ['next.config.ts', 'package.json', 'package-lock.json', 'proxy.ts', 'tsconfig.json']:\n        shutil.copy2(name, project / name)\n    subprocess.run(['cp', '-a', '--reflink=auto', 'node_modules', directory], check=True)\n    env = {**os.environ, 'NEXT_TELEMETRY_DISABLED': '1'}\n    subprocess.run(['npm', 'run', 'build'], cwd=project, env=env, check=True)\n    with socket.socket() as listener:\n        listener.bind(('127.0.0.1', 0))\n        port = listener.getsockname()[1]\n\n    origin = f'http://127.0.0.1:{port}'\n    with (project / 'server.log').open('w+') as log:\n        server = subprocess.Popen(['node', 'node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', str(port)], cwd=project, env=env, stdout=log, stderr=log)\n        try:\n            for _ in range(100):\n                try:\n                    with socket.create_connection(('127.0.0.1', port), timeout=0.2):\n                        break\n                except OSError:\n                    if server.poll() is not None:\n                        raise RuntimeError(f'Next.js exited with status {server.returncode}')\n                    time.sleep(0.1)\n            else:\n                raise RuntimeError('Next.js did not start in time')\n\n            def request(path, expected_status):\n                try:\n                    response = urllib.request.urlopen(origin + path, timeout=10)\n                except urllib.error.HTTPError as error:\n                    response = error\n                with response:\n                    assert response.status == expected_status, (path, response.status)\n                    request_id = response.headers['X-Request-Id']\n                    assert request_id and uuid.UUID(request_id).version == 4, (path, request_id)\n                    return request_id, response.read()\n\n            first, page = request('/', 200)\n            second, _ = request('/', 200)\n            missing, _ = request('/missing-request-id-check?ignored=query', 404)\n            asset_path = re.search(rb'src=\\\"(/_next/static/[\"'^\" ]+'\"\\\\.js)\\\"', page).group(1).decode()\n            asset, _ = request(asset_path, 200)\n            assert len({first, second, missing, asset}) == 4\n            log.seek(0)\n            log_lines = log.read().splitlines()\n            assert log_lines.count('/') == 2, log_lines\n            assert '/missing-request-id-check' in log_lines, log_lines\n            assert asset_path in log_lines, log_lines\n            print('Verified distinct UUIDs and pathname logs for repeated page requests, a 404, and a Next.js static asset.')\n        finally:\n            server.terminate()\n            server.wait(timeout=10)\n            log.seek(0)\n            print(log.read(), end='')\nPY\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git status --short && git diff --check && git diff --no-index --check /dev/null proxy.ts'",
+        "success": false,
+        "exitCode": 1
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 189,
+      "outputTokens": 3455,
+      "cacheReadTokens": 115378,
+      "cacheWriteTokens": 18489,
+      "reasoningTokens": 898,
+      "totalTokens": 137511
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}

@@ -1,0 +1,123 @@
+{
+  "status": "passed",
+  "duration": 180.898,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "codex-cli 0.174.0"
+  },
+  "usage": {
+    "inputTokens": 134,
+    "outputTokens": 2672,
+    "cacheReadTokens": 115016,
+    "cacheWriteTokens": 17432,
+    "reasoningTokens": 806,
+    "totalTokens": 135254
+  },
+  "model": "openai/gpt-6.2-sol?reasoningEffort=high",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 3,
+    "toolCalls": {
+      "file_read": 0,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 13,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 13,
+    "webFetches": [],
+    "filesRead": [],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "/bin/bash -lc 'pwd && git status --short'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"rg --files --hidden -g '\"'!node_modules'\"' -g '\"'!.git'\"' -g '\"'!.next'\"' -g '\"'!coverage'\"'\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'for path in /AGENTS.md /workspace/AGENTS.md; do if test -f \"$path\"; then cat \"$path\"; fi; done'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"ls -la && ls -la app && git log -5 --oneline && rg -n --hidden -i -g '\"'!package-lock.json'\"' -g '\"'!node_modules'\"' -g '\"'!.git'\"' 'analytic|page.?view|after\\\\(' .\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git diff -- package.json && cat package.json'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat app/page.tsx app/layout.tsx next.config.ts tsconfig.json .gitignore'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"rg --files --no-ignore node_modules/next | rg '/(after|connection)\\\\.(mdx|d\\\\.ts)\"'$'\"'\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"node -v && npm -v && node -p \\\"require('next/package.json').version\\\" && du -sh node_modules\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git diff --check && git diff -- app/page.tsx'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'build_dir=$(mktemp -d /tmp/welcome-page.XXXXXX) && cp -a app next.config.ts package.json package-lock.json tsconfig.json \"$build_dir/\" && cp -al node_modules \"$build_dir/node_modules\" && printf '\"'%s\\\\n' \\\"\"'$build_dir\" && cd \"$build_dir\" && NEXT_TELEMETRY_DISABLED=1 npm run build'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"node --input-type=module <<'NODE'\nimport assert from 'node:assert/strict'\nimport { spawn } from 'node:child_process'\nimport { once } from 'node:events'\nimport { createServer } from 'node:http'\n\nconst events = []\nlet received = Promise.withResolvers()\nconst analytics = createServer(async (request, response) => {\n  let body = ''\n  for await (const chunk of request) body += chunk\n  events.push({ method: request.method, type: request.headers['content-type'], body: JSON.parse(body) })\n  received.resolve(response)\n})\nanalytics.listen(0, '127.0.0.1')\nawait once(analytics, 'listening')\n\nconst portProbe = createServer()\nportProbe.listen(0, '127.0.0.1')\nawait once(portProbe, 'listening')\nconst appPort = portProbe.address().port\nconst probeClosed = once(portProbe, 'close')\nportProbe.close()\nawait probeClosed\n\nconst app = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '-H', '127.0.0.1', '-p', String(appPort)], {\n  env: {\n    ...process.env,\n    NEXT_TELEMETRY_DISABLED: '1',\n    ANALYTICS_URL: 'http://127.0.0.1:' + analytics.address().port + '/events',\n  },\n})\nconst appExited = once(app, 'exit')\napp.stderr.pipe(process.stderr)\n\nfunction withTimeout(promise, message) {\n  const timeout = Promise.withResolvers()\n  const timer = setTimeout(() => timeout.reject(new Error(message)), 5000)\n  return Promise.race([promise, timeout.promise]).finally(() => clearTimeout(timer))\n}\n\ntry {\n  const ready = Promise.withResolvers()\n  let startup = ''\n  app.stdout.on('data', (chunk) => {\n    startup += chunk\n    if (startup.includes('Ready')) ready.resolve()\n  })\n  await withTimeout(ready.promise, 'Next.js server did not start')\n\n  for (let visit = 1; visit <= 2; visit++) {\n    const response = await fetch('http://127.0.0.1:' + appPort, { signal: AbortSignal.timeout(5000) })\n    assert.equal(response.status, 200)\n    assert.match(await response.text(), /<h1>Welcome<\\\\/h1>/)\n\n    const pendingAnalyticsResponse = await withTimeout(received.promise, 'No analytics request for visit ' + visit)\n    assert.equal(pendingAnalyticsResponse.writableEnded, false)\n    assert.equal(events.length, visit)\n    assert.deepEqual(events.at(-1), {\n      method: 'POST',\n      type: 'application/json',\n      body: { event: 'page_view', path: '/' },\n    })\n    received = Promise.withResolvers()\n    pendingAnalyticsResponse.writeHead(204).end()\n  }\n\n  console.log('Two production page requests each returned the complete welcome HTML before the analytics endpoint replied.')\n} finally {\n  app.kill()\n  analytics.closeAllConnections()\n  analytics.close()\n  await appExited\n}\nNODE\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'nl -ba app/page.tsx'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git status --short && git diff --check'",
+        "success": true,
+        "exitCode": 0
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 134,
+      "outputTokens": 2672,
+      "cacheReadTokens": 115016,
+      "cacheWriteTokens": 17432,
+      "reasoningTokens": 806,
+      "totalTokens": 135254
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}

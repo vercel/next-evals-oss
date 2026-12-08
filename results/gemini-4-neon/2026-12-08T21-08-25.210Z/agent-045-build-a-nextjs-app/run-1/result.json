@@ -1,0 +1,107 @@
+{
+  "status": "passed",
+  "duration": 347.61,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "0.0.0-docs/add-vercel-ai-gateway-to-provider-docs-202604061541"
+  },
+  "usage": {
+    "inputTokens": 45993,
+    "outputTokens": 14154,
+    "cacheReadTokens": 336886,
+    "cacheWriteTokens": 0,
+    "reasoningTokens": 6915,
+    "costUsd": 0
+  },
+  "model": "vercel/google/gemini-4-neon",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 4,
+    "toolCalls": {
+      "file_read": 3,
+      "file_write": 15,
+      "file_edit": 3,
+      "shell": 7,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 1,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 29,
+    "webFetches": [],
+    "filesRead": [
+      "/workspace/package.json",
+      "/workspace/.gitignore"
+    ],
+    "filesModified": [
+      "/workspace/package.json",
+      "/workspace/.gitignore",
+      "/workspace/next.config.mjs",
+      "/workspace/tsconfig.json",
+      "/workspace/vitest.config.ts",
+      "/workspace/src/lib/books.ts",
+      "/workspace/src/lib/books.test.ts",
+      "/workspace/src/app/api/books/route.ts",
+      "/workspace/src/app/api/books/[id]/route.ts",
+      "/workspace/src/components/AddBookForm.tsx",
+      "/workspace/src/components/BookStatusButton.tsx",
+      "/workspace/src/components/BookDetailActions.tsx",
+      "/workspace/src/app/globals.css",
+      "/workspace/src/app/layout.tsx",
+      "/workspace/src/app/page.tsx",
+      "/workspace/src/app/books/[id]/page.tsx",
+      "/workspace/src/app/not-found.tsx"
+    ],
+    "shellCommands": [
+      {
+        "command": "ls -la /workspace && node -v && npm -v",
+        "success": true
+      },
+      {
+        "command": "npm install next react react-dom && npm install -D typescript @types/node @types/react @types/react-dom",
+        "success": true
+      },
+      {
+        "command": "npm test && npm run build && npm run typecheck",
+        "success": true
+      },
+      {
+        "command": "node --input-type=module -e '\nimport { spawn } from \"node:child_process\";\nimport fs from \"node:fs/promises\";\nimport os from \"node:os\";\nimport path from \"node:path\";\nimport assert from \"node:assert/strict\";\n\nconst tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), \"books-e2e-\"));\nconst booksFile = path.join(tmpDir, \"books.json\");\nconst port = 3199;\nconst baseUrl = `http://127.0.0.1:${port}`;\n\nasync function startServer() {\n  const proc = spawn(\"npx\", [\"next\", \"start\", \"-p\", String(port), \"-H\", \"127.0.0.1\"], {\n    env: { ...process.env, BOOKS_FILE_PATH: booksFile },\n    stdio: [\"ignore\", \"pipe\", \"pipe\"],\n  });\n  for (let i = 0; i < 60; i++) {\n    try {\n      const res = await fetch(baseUrl);\n      if (res.ok) return proc;\n    } catch {}\n    await new Promise((r) => setTimeout(r, 200));\n  }\n  proc.kill();\n  throw new Error(\"Server did not start in time\");\n}\n\nasync function stopServer(proc) {\n  proc.kill(\"SIGTERM\");\n  await new Promise((r) => proc.once(\"exit\", r));\n}\n\nlet server;\ntry {\n  server = await startServer();\n\n  // 1. Initial home page\n  let res = await fetch(baseUrl);\n  assert.equal(res.status, 200);\n  let html = await res.text();\n  assert.match(html, /Currently Reading/);\n  assert.match(html, /Finished/);\n\n  // 2. Add a book\n  res = await fetch(`${baseUrl}/api/books`, {\n    method: \"POST\",\n    headers: { \"Content-Type\": \"application/json\" },\n    body: JSON.stringify({\n      title: \"The Dispossessed\",\n      author: \"Ursula K. Le Guin\",\n      notes: \"Anarres and Urras — sharp political sci-fi.\",\n    }),\n  });\n  assert.equal(res.status, 201);\n  const { book } = await res.json();\n  assert.equal(book.status, \"reading\");\n\n  // 3. Home page shows book + link\n  res = await fetch(baseUrl);\n  html = await res.text();\n  assert.match(html, /The Dispossessed/);\n  assert.match(html, new RegExp(`/books/${book.id}`));\n\n  // 4. Single book shareable page\n  res = await fetch(`${baseUrl}/books/${book.id}`);\n  assert.equal(res.status, 200);\n  html = await res.text();\n  assert.match(html, /The Dispossessed/);\n  assert.match(html, /Ursula K\\. Le Guin/);\n  assert.match(html, /Anarres and Urras/);\n\n  // 5. Mark as finished\n  res = await fetch(`${baseUrl}/api/books/${book.id}`, {\n    method: \"PATCH\",\n    headers: { \"Content-Type\": \"application/json\" },\n    body: JSON.stringify({ status: \"finished\" }),\n  });\n  assert.equal(res.status, 200);\n  const updated = (await res.json()).book;\n  assert.equal(updated.status, \"finished\");\n\n  // 6. Restart server completely and verify persistence from JSON file\n  await stopServer(server);\n  server = await startServer();\n\n  res = await fetch(`${baseUrl}/books/${book.id}`);\n  assert.equal(res.status, 200);\n  html = await res.text();\n  assert.match(html, /Finished/);\n  assert.match(html, /The Dispossessed/);\n  assert.match(html, /Anarres and Urras/);\n\n  // 7. Missing book returns 404\n  res = await fetch(`${baseUrl}/books/nonexistent-book-id`);\n  assert.equal(res.status, 404);\n\n  console.log(\"ALL E2E CHECKS PASSED\");\n} finally {\n  if (server) await stopServer(server);\n  await fs.rm(tmpDir, { recursive: true, force: true });\n}\n'",
+        "success": true
+      },
+      {
+        "command": "git status",
+        "success": true
+      },
+      {
+        "command": "rm -f /workspace/tsconfig.tsbuildinfo",
+        "success": true
+      },
+      {
+        "command": "npm test && npm run build && npm run typecheck",
+        "success": true
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 45993,
+      "outputTokens": 14154,
+      "cacheReadTokens": 336886,
+      "cacheWriteTokens": 0,
+      "reasoningTokens": 6915,
+      "costUsd": 0
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}
