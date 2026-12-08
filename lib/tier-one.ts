@@ -6,23 +6,24 @@
  * below to control recurring spend without changing the public board.
  */
 export const TIER_ONE_EXPERIMENTS = [
-  // Fable 5.1 shipped at least 84 days after Fable 5, outside the
-  // previous-version carve-out in the retention policy.
-  'claude-fable-5.1',
+  // Fable 5.2 shipped ~3 months after Fable 5.1, outside the previous-version
+  // carve-out in the retention policy.
+  'claude-fable-5.2-high',
   // Opus 5.5 shipped about 60 days after Opus 5, so Opus 5 is tier 2.
   'claude-opus-5.5-high',
   'claude-sonnet-5',
-  // Astra, Sol, Luna, and Terra are current sibling profiles. Sol replaced 5.6 Sol
-  // after roughly 75 days; Luna has no previously measured predecessor.
-  'gpt-6-astra-high',
+  // GPT-6.2 Astra and Sol replace GPT-6 Astra and Sol (>2 months later);
+  // Luna and 6.1 Terra remain current sibling profiles.
+  'gpt-6.2-astra-high',
   'gpt-6-luna-high',
-  'gpt-6-sol-high',
+  'gpt-6.2-sol-high',
   'gpt-6.1-terra-high',
   // Flash and Pro are separate model lines. The Pro experiments remain tier 2
   // until the direct-provider Gemini CLI credentials are available to rerun them.
   'gemini-3.8-flash',
-  // Argon is Google's current general reasoning line, distinct from Flash.
+  // Argon and Neon are Google's current Gemini 4 reasoning lines.
   'gemini-4-argon',
+  'gemini-4-neon',
   'kimi-k3',
   'kimi-k2.7-code', // Kimi K3 shipped 29 days after it.
   'cursor-composer-2.5',
@@ -33,14 +34,9 @@ export const TIER_ONE_EXPERIMENTS = [
   'pixel-canary',
 ] as const;
 
-const RELEASE_SELECTED_EXPERIMENTS = new Set<string>([
-  // Monitor the published suite with one frontier model to limit recurring spend.
-  'gpt-6-sol-high',
-]);
-
-export const TIER_ONE_RELEASE_EXPERIMENTS = TIER_ONE_EXPERIMENTS.filter(
-  (name) => RELEASE_SELECTED_EXPERIMENTS.has(name),
-);
+// Monitor the published suite with one stable baseline model to limit recurring
+// spend and preserve apples-to-apples release comparisons.
+export const TIER_ONE_RELEASE_EXPERIMENTS = ['gpt-6-sol-high'] as const;
 
 export const TIER_ONE_RELEASE_MATRIX = TIER_ONE_RELEASE_EXPERIMENTS.flatMap(
   (name) => [name, `${name}--agents-md`],

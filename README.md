@@ -490,10 +490,11 @@ The published board is two tiers:
 - **Tier 2 (previously measured)**: every other model keeps its last measured
   results for historical reference, clearly dated, and is not rerun.
 
-GPT 6.1 Terra is a current sibling of Astra, Sol, and Luna. It joins tier 1
-with its complete Base and AGENTS.md measurements; it does not replace another
-measured Terra version. Recurring release measurements use the separate
-selection in `lib/tier-one.ts`.
+Claude Fable 5.2, GPT-6.2 Astra, and GPT-6.2 Sol replace Claude Fable 5.1, GPT-6
+Astra, and GPT-6 Sol in tier 1 (each shipped more than one month later), and
+Gemini 4 Neon joins tier 1 alongside Gemini 4 Argon. GPT 6.1 Terra and GPT 6
+Luna remain current sibling profiles in tier 1. Recurring release measurements
+continue using the pinned baseline selection in `lib/tier-one.ts`.
 
 A model can also be *registered but unmeasured*: an experiment config, a
 display name and a list price exist, but no run does. It is in neither tier and
