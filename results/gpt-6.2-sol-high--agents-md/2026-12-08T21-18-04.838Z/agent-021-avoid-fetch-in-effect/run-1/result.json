@@ -1,0 +1,131 @@
+{
+  "status": "passed",
+  "duration": 225.641,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "codex-cli 0.174.0"
+  },
+  "usage": {
+    "inputTokens": 256,
+    "outputTokens": 4065,
+    "cacheReadTokens": 272970,
+    "cacheWriteTokens": 26386,
+    "reasoningTokens": 1283,
+    "totalTokens": 303677
+  },
+  "model": "openai/gpt-6.2-sol?reasoningEffort=high",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 3,
+    "toolCalls": {
+      "file_read": 0,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 15,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 15,
+    "webFetches": [],
+    "filesRead": [],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "/bin/bash -lc \"pwd && git status --short && rg --files -g '\"'!package-lock.json'\"' -g '\"'!pnpm-lock.yaml'\"' -g '\"'!yarn.lock'\"' -g '\"'!bun.lock'\"' -g '\"'!bun.lockb'\"' -g '\"'!node_modules'\"'\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"rg --files --hidden -g AGENTS.md -g '\"'!node_modules'\"' -g '\"'!.git'\"' && ls node_modules/next/dist/docs\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"rg --files node_modules/next/dist/docs/app | rg 'fetching-data|server-and-client-components|route-handlers|backend-for-frontend|testing|error-handling' && rg -n '(/api/users/profile|UserProfile|ProductList)' --glob '\"'!package-lock.json'\"' --hidden -g '\"'!.git'\"' -g '\"'!node_modules'\"'\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat AGENTS.md && git status --short --branch && git ls-files && git diff -- package.json'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"for path in app/page.tsx app/layout.tsx app/UserProfile.tsx app/ProductList.tsx package.json next.config.ts tsconfig.json; do printf '%s\\\\n' \\\"\"'$path\"; cat \"$path\"; done'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"sed -n '1,230p' node_modules/next/dist/docs/app/getting-started/fetching-data.md\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"rg -n -C 7 'absolute URL|Server Components|Route Handlers' node_modules/next/dist/docs/app/guides/backend-for-frontend.md | tail -190 && rg -n -C 3 'Dynamic API|cacheComponents|headers\\\\(' node_modules/next/dist/docs/app/api-reference/functions/headers.md\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"git log -5 --oneline && rg --files --hidden -g '\"'!.git'\"' -g '\"'!node_modules'\"' -g '\"'!.next'\"' && node --version\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git diff --check && git diff -- app/UserProfile.tsx'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'env PROFILE_API_ORIGIN=http://127.0.0.1:39977 NEXT_TELEMETRY_DISABLED=1 npm run build'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"env -u PROFILE_API_ORIGIN NEXT_TELEMETRY_DISABLED=1 npm run build && node --input-type=module <<'NODE'\nimport assert from 'node:assert/strict'\nimport { spawn } from 'node:child_process'\nimport { once } from 'node:events'\nimport { createServer } from 'node:http'\n\nconst requests = []\nconst api = createServer((request, response) => {\n  requests.push({ path: request.url, cookie: request.headers.cookie, authorization: request.headers.authorization })\n  const mode = request.headers.cookie\n  response.setHeader('content-type', 'application/json')\n  if (mode === 'session=error') {\n    response.statusCode = 503\n    response.end(JSON.stringify({ name: 'Do not render', email: 'error@example.test' }))\n  } else if (mode === 'session=bad') {\n    response.end(JSON.stringify({ name: 'Missing email' }))\n  } else {\n    const name = mode === 'session=first' ? 'Ada Profile' : 'Grace Profile'\n    const email = mode === 'session=first' ? 'ada@example.test' : 'grace@example.test'\n    response.end(JSON.stringify({ name, email }))\n  }\n})\napi.listen(0, '127.0.0.1')\nawait once(api, 'listening')\n\nconst portFinder = createServer()\nportFinder.listen(0, '127.0.0.1')\nawait once(portFinder, 'listening')\nconst appPort = portFinder.address().port\nawait new Promise(resolve => portFinder.close(resolve))\n\nconst app = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', String(appPort)], {\n  env: { ...process.env, PROFILE_API_ORIGIN: 'http://127.0.0.1:' + api.address().port, NEXT_TELEMETRY_DISABLED: '1' },\n  stdio: ['ignore', 'pipe', 'inherit'],\n})\nconst ready = new Promise((resolve, reject) => {\n  const timer = setTimeout(() => reject(new Error('Next.js did not start')), 10000)\n  app.once('exit', code => {\n    clearTimeout(timer)\n    reject(new Error('Next.js exited with code ' + code))\n  })\n  app.stdout.on('data', chunk => {\n    if (chunk.toString().includes('Ready')) {\n      clearTimeout(timer)\n      resolve()\n    }\n  })\n})\ntry {\n  assert.deepEqual(requests, [])\n  await ready\n  for (const [session, authorization, expected] of [\n    ['first', 'Bearer first', /Ada Profile.*ada@example\\\\.test/s],\n    ['second', 'Bearer second', /Grace Profile.*grace@example\\\\.test/s],\n    ['error', 'Bearer error', /User profile is unavailable\\\\./],\n    ['bad', 'Bearer bad', /User profile is unavailable\\\\./],\n  ]) {\n    const response = await fetch('http://127.0.0.1:' + appPort, {\n      headers: { cookie: 'session=' + session, authorization },\n    })\n    assert.equal(response.status, 200)\n    const html = await response.text()\n    assert.match(html, /Dashboard/)\n    assert.match(html, expected)\n    assert.doesNotMatch(html, /Do not render|Missing email/)\n    if (session === 'second') assert.doesNotMatch(html, /ada@example\\\\.test/)\n    assert.deepEqual(requests.at(-1), { path: '/api/users/profile', cookie: 'session=' + session, authorization })\n  }\n  assert.equal(requests.length, 4)\n  process.stdout.write('Profile integration passed for distinct users, API failure, and malformed data.\\\\n')\n} finally {\n  app.kill('SIGTERM')\n  api.close()\n}\nNODE\""
+      },
+      {
+        "command": "/bin/bash -lc 'nl -ba app/UserProfile.tsx'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git diff -- tsconfig.json && git status --short && git check-ignore next-env.d.ts .next'",
+        "success": false,
+        "exitCode": 1
+      },
+      {
+        "command": "/bin/bash -lc \"python - <<'PY'\nfrom pathlib import Path\nfrom shutil import move\nfrom tempfile import mkdtemp\n\nbackup = Path(mkdtemp(prefix=\\\"profile-build-artifacts-\\\"))\nfor artifact in (Path(\\\".next\\\"), Path(\\\"next-env.d.ts\\\")):\n    if artifact.exists():\n        move(artifact, backup / artifact.name)\nPY\ngit restore --worktree -- tsconfig.json && git diff --check && git status --short\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'profile_build_backup=$(mktemp -d -t profile-build-artifacts.XXXXXXXX) && mv -- .next next-env.d.ts \"$profile_build_backup/\" && git diff --check && git status --short'",
+        "success": true,
+        "exitCode": 0
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 256,
+      "outputTokens": 4065,
+      "cacheReadTokens": 272970,
+      "cacheWriteTokens": 26386,
+      "reasoningTokens": 1283,
+      "totalTokens": 303677
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}

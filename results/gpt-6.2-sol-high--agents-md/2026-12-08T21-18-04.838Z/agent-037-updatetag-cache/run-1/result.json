@@ -1,0 +1,144 @@
+{
+  "status": "passed",
+  "duration": 237.039,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "codex-cli 0.174.0"
+  },
+  "usage": {
+    "inputTokens": 382,
+    "outputTokens": 4991,
+    "cacheReadTokens": 469345,
+    "cacheWriteTokens": 35894,
+    "reasoningTokens": 1333,
+    "totalTokens": 510612
+  },
+  "model": "openai/gpt-6.2-sol?reasoningEffort=high",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 4,
+    "toolCalls": {
+      "file_read": 0,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 18,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 18,
+    "webFetches": [],
+    "filesRead": [],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "/bin/bash -lc \"git status --short && rg --files -g '\"'!package-lock.json'\"' -g '\"'!pnpm-lock.yaml'\"' -g '\"'!yarn.lock'\"'\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"rg --files --no-ignore node_modules/next/dist/docs | rg 'updateTag|revalidateTag|updating-data|mutating-data|cache'\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"cat node_modules/next/dist/docs/app/api-reference/functions/updateTag.md node_modules/next/dist/docs/app/api-reference/functions/revalidateTag.md node_modules/next/dist/docs/app/api-reference/functions/cacheTag.md && sed -n '1,235p' node_modules/next/dist/docs/app/getting-started/mutating-data.md\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"cat AGENTS.md package.json next.config.ts app/page.tsx app/layout.tsx tsconfig.json && rg --files --hidden -g AGENTS.md -g '\"'!node_modules'\"' -g '\"'!.git'\"'\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"sed -n '1,210p' node_modules/next/dist/docs/app/api-reference/directives/use-cache.md && sed -n '1,150p' node_modules/next/dist/docs/app/api-reference/functions/connection.md\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"ls -la && ls -la app && node --version && node -p 'require(\\\"next/package.json\\\").version' && git ls-files\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"cat .gitignore && sed -n '1,120p' node_modules/next/dist/docs/app/api-reference/functions/io.md\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git diff --check && git status --short'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'npm run build'"
+      },
+      {
+        "command": "/bin/bash -lc 'command -v chromium; command -v google-chrome; command -v playwright; ls -d /opt/* /workspace/.posts /home/vercel-sandbox/.cache/ms-playwright 2>/dev/null'",
+        "success": false,
+        "exitCode": 2
+      },
+      {
+        "command": "/bin/bash -lc \"sed -n '1,190p' node_modules/next/dist/docs/app/guides/adopting-partial-prefetching.md\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git diff -- tsconfig.json && git status --short && git diff --check'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'NEXT_TELEMETRY_DISABLED=1 npm run build'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'NEXT_TELEMETRY_DISABLED=1 npm run start -- --hostname 127.0.0.1 --port 3147'"
+      },
+      {
+        "command": "/bin/bash -lc \"node --input-type=module <<'NODE'\nimport assert from 'node:assert/strict'\nimport { randomUUID } from 'node:crypto'\nimport { mkdir, readdir, readFile, rm, rmdir, writeFile } from 'node:fs/promises'\nimport { join } from 'node:path'\n\nconst url = 'http://127.0.0.1:3147/'\nconst directory = '.posts'\nconst fixtureId = randomUUID()\nconst fixtureTitle = \"'`Cache fixture ${fixtureId}`\nconst newTitle = `Created post ${randomUUID()}`\nconst fixturePath = join(directory, `${fixtureId}.json`)\n\nasync function getPage() {\n  const response = await fetch(url)\n  assert.equal(response.status, 200)\n  return response.text()\n}\n\nconst initialPage = await getPage()\nconst actionField = initialPage.match(/name=\"('\"\\\\\"'$ACTION_ID_[''^\"]+)\"/)?.[1]\nassert.ok(actionField, '\"'the form exposes a Server Action')\nassert.ok(initialPage.includes('No posts yet.'))\n\ntry {\n  await mkdir(directory, { recursive: true })\n  await writeFile(fixturePath, JSON.stringify({\n    id: fixtureId,\n    title: fixtureTitle,\n    content: 'Added directly to verify that the old cache is still warm.',\n    createdAt: new Date().toISOString(),\n  }))\n  assert.ok(\"'!(await getPage()).includes(fixtureTitle), '\"'the initial list is served from the warm cache')\n\n  const form = new FormData()\n  form.set(actionField, '')\n  form.set('title', newTitle)\n  form.set('content', 'Created through the Server Action.')\n  const result = await fetch(url, { method: 'POST', body: form })\n  assert.equal(result.status, 200)\n  const actionPage = await result.text()\n  assert.ok(actionPage.includes(\"'`<h2>${newTitle}</h2>`), '\"'the action response shows the new post')\n  assert.ok(actionPage.includes(\"'`<h2>${fixtureTitle}</h2>`), '\"'the action response reads fresh storage')\n  assert.ok(\"'!actionPage.includes('\"'No posts yet.'), 'the action response omits the stale list')\n\n  const nextPage = await getPage()\n  assert.ok(nextPage.includes(\"'`<h2>${newTitle}</h2>`), '\"'the first GET shows the new post')\n  assert.ok(nextPage.includes(\"'`<h2>${fixtureTitle}</h2>`), '\"'the first GET also shows the fixture')\n  assert.ok(\"'!nextPage.includes('\"'No posts yet.'), 'the first GET omits the stale list')\n  console.log('Verified a warm posts cache, a fresh action response, and a fresh first page load.')\n} finally {\n  await rm(fixturePath, { force: true })\n  for (const entry of await readdir(directory)) {\n    if (\"'!entry.endsWith('\"'.json')) continue\n    const path = join(directory, entry)\n    if (JSON.parse(await readFile(path, 'utf8')).title === newTitle) await rm(path)\n  }\n  if ((await readdir(directory)).length === 0) await rmdir(directory)\n}\nNODE\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'nl -ba app/actions.ts && nl -ba app/posts.ts && nl -ba app/page.tsx && git diff --check'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"ps -eo pid,ppid,args | rg 'next start|next-server|npm run start'\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"kill 461 450 && git show HEAD:tsconfig.json > tsconfig.json && python3 -c 'from pathlib import Path; from shutil import rmtree; rmtree(Path(\\\".next\\\")); Path(\\\"next-env.d.ts\\\").unlink()' && git diff --check && git status --short\"",
+        "success": true,
+        "exitCode": 0
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 382,
+      "outputTokens": 4991,
+      "cacheReadTokens": 469345,
+      "cacheWriteTokens": 35894,
+      "reasoningTokens": 1333,
+      "totalTokens": 510612
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}

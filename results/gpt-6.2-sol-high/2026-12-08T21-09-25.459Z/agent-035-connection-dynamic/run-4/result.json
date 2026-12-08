@@ -1,0 +1,129 @@
+{
+  "status": "failed",
+  "duration": 195.075,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "codex-cli 0.174.0"
+  },
+  "usage": {
+    "inputTokens": 250,
+    "outputTokens": 2758,
+    "cacheReadTokens": 162570,
+    "cacheWriteTokens": 18794,
+    "reasoningTokens": 663,
+    "totalTokens": 184372
+  },
+  "model": "openai/gpt-6.2-sol?reasoningEffort=high",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 3,
+    "toolCalls": {
+      "file_read": 0,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 15,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 15,
+    "webFetches": [],
+    "filesRead": [],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "/bin/bash -lc \"pwd && git status --short && rg --files --hidden -g '\"'!node_modules'\"' -g '\"'!.git'\"' -g '\"'!.next'\"'\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'for path in /AGENTS.md /workspace/AGENTS.md; do if test -f \"$path\"; then cat \"$path\"; fi; done'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git diff -- package.json && cat package.json next.config.ts && git ls-files'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'rg --files --hidden app components -g AGENTS.md && true'",
+        "success": false,
+        "exitCode": 1
+      },
+      {
+        "command": "/bin/bash -lc 'cat app/layout.tsx app/page.tsx components/request-metadata.tsx && ls -a'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"rg -n 'cacheComponents|force-dynamic|force-static|dynamicParams|revalidate|fetchCache|runtime\\\\s*=' app components next.config.ts && true\"",
+        "success": false,
+        "exitCode": 1
+      },
+      {
+        "command": "/bin/bash -lc 'git status --short --untracked-files=all && cat .gitignore && cat tsconfig.json'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"node --version && npm --version && node -p \\\"require('next/package.json').version\\\"\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'npm run build'"
+      },
+      {
+        "command": "/bin/bash -lc \"rg -n 'partialPrefetching\\\\??:' node_modules/next/dist/server/config-shared.d.ts && git status --short\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git diff -- tsconfig.json && ls -l .next/server/app && cat next-env.d.ts'"
+      },
+      {
+        "command": "/bin/bash -lc \"sed -n '1875,1905p' node_modules/next/dist/server/config-shared.d.ts && rg -n 'partialPrefetching: (false|true|undefined)|enabled without a corresponding' node_modules/next/dist/server/config-shared.js node_modules/next/dist/server/config.js\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'npm run build'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"git diff --check && git status --short && git diff --stat && rg -n 'force-dynamic|force-static|dynamicParams|revalidate\\\\s*=|fetchCache\\\\s*=|prefetch\\\\s*=' app components next.config.ts\"",
+        "success": false,
+        "exitCode": 1
+      },
+      {
+        "command": "/bin/bash -lc \"python3 - <<'PY'\nfrom datetime import datetime, timezone\nfrom pathlib import Path\nimport re\nimport socket\nimport subprocess\nimport time\nfrom urllib.error import URLError\nfrom urllib.request import urlopen\nfrom uuid import UUID\n\nshell = Path('.next/server/app/index.html').read_text()\nnav = '<nav>Operations</nav>'\nmain = '<h1>Deployment health</h1>'\nassert nav in shell and main in shell, shell\nassert '<aside>' not in shell, shell\n\nwith socket.socket() as listener:\n    listener.bind(('127.0.0.1', 0))\n    port = listener.getsockname()[1]\n\nserver = subprocess.Popen(\n    ['node', 'node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', str(port)]\n)\n\ndef request_metadata():\n    before = datetime.now(timezone.utc)\n    with urlopen(f'http://127.0.0.1:{port}/', timeout=5) as response:\n        assert response.status == 200\n        html = re.sub(r'<\"'!--.*?-->'\"', '', response.read().decode(), flags=re.S)\n    after = datetime.now(timezone.utc)\n    match = re.search(r'<aside>Request ([\\\\w-]+) generated at ([\"'^ ]+) '\"\\\\(sample ([0-9.eE+-]+)\\\\)</aside>', html)\n    assert match, html\n    assert 0 <= html.index(nav) < html.index(main) < match.start()\n    request_id = UUID(match[1])\n    assert request_id.version == 4\n    generated_at = datetime.fromisoformat(match[2].replace('Z', '+00:00'))\n    assert before.replace(microsecond=before.microsecond // 1000 * 1000) <= generated_at <= after\n    sample = float(match[3])\n    assert 0 <= sample < 1\n    return request_id, generated_at, sample\n\ntry:\n    for attempt in range(50):\n        try:\n            first = request_metadata()\n            break\n        except URLError:\n            if server.poll() is not None or attempt == 49:\n                raise\n            time.sleep(0.1)\n    time.sleep(0.025)\n    second = request_metadata()\n    assert all(previous \"'!= current for previous, current in zip(first, second)), (first, second)\n    print('\"'Verified navigation and page content in the prerendered shell, followed by fresh request IDs, timestamps, and samples on both production requests.')\nfinally:\n    server.terminate()\n    server.wait(timeout=5)\nPY\"",
+        "success": true,
+        "exitCode": 0
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 250,
+      "outputTokens": 2758,
+      "cacheReadTokens": 162570,
+      "cacheWriteTokens": 18794,
+      "reasoningTokens": 663,
+      "totalTokens": 184372
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}
