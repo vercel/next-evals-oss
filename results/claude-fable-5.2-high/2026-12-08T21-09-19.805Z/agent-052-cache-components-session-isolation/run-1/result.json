@@ -1,0 +1,94 @@
+{
+  "status": "passed",
+  "duration": 136.151,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "2.1.340 (Claude Code)"
+  },
+  "usage": {
+    "inputTokens": 22,
+    "outputTokens": 4918,
+    "cacheReadTokens": 328764,
+    "cacheWriteTokens": 31999,
+    "totalTokens": 365703
+  },
+  "model": "claude-fable-5.2",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 1,
+    "toolCalls": {
+      "file_read": 1,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 9,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 10,
+    "webFetches": [],
+    "filesRead": [
+      "/home/vercel-sandbox/.claude/projects/-workspace/07fe7735-1908-4257-bcc5-fdaa832964d7/tool-results/b9ojdnfj6.txt"
+    ],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "git status --short && git diff && git ls-files && cat package.json && ls -la && ls node_modules 2>/dev/null | head -50",
+        "success": true
+      },
+      {
+        "command": "for f in app/layout.tsx app/page.tsx lib/projects.ts next.config.ts tsconfig.json .gitignore; do echo \"=== $f\"; cat $f; done; ls -la __agent_eval__; cat node_modules/next/package.json | grep '\"version\"'; ls node_modules/next/dist/docs 2>/dev/null | head",
+        "success": true
+      },
+      {
+        "command": "cd node_modules/next/dist/docs && grep -rl \"cacheComponents\" . | head -40; cat index.md | head -40",
+        "success": true
+      },
+      {
+        "command": "cat app/guides/migrating-to-cache-components.md; echo ======; cat messages/blocking-route.md; echo =====; cat messages/instant-shell-url-data.md | head -120",
+        "success": true
+      },
+      {
+        "command": "cat app/api-reference/config/next-config-js/cacheComponents.md; echo ======; cat messages/blocking-route.md | head -150; echo; sed -n 1,140p app/api-reference/file-conventions/route-segment-config/instant.md",
+        "success": true
+      },
+      {
+        "command": "cd /workspace && sed -n 1,60p node_modules/next/dist/docs/app/api-reference/config/next-config-js/partialPrefetching.md && cat > next.config.ts <<'EOF'\nimport type { NextConfig } from 'next'\n\nconst nextConfig: NextConfig = {\n  cacheComponents: true,\n  partialPrefetching: true,\n}\n\nexport default nextConfig\nEOF\ncat > lib/projects.ts <<'EOF'\nimport { cacheLife, cacheTag } from 'next/cache'\n\n// Project totals are the same for every member, so they are cached and\n// prerendered into the static shell. Never read cookies/headers in here.\nexport async function getProjectTotals() {\n  'use cache'\n  cacheLife('minutes')\n  cacheTag('project-totals')\n\n  await new Promise((resolve) => setTimeout(resolve, 120))\n  return { active: 12, archived: 4 }\n}\nEOF\ncat > app/page.tsx <<'EOF'\nimport { Suspense } from 'react'\nimport { cookies, headers } from 'next/headers'\nimport { getProjectTotals } from '@/lib/projects'\n\n// Request-specific: reads cookies and headers, so it renders per request and\n// streams into the prerendered frame. Nothing here is cached or shared.\nasync function MemberDetails() {\n  const [cookieStore, requestHeaders] = await Promise.all([\n    cookies(),\n    headers(),\n  ])\n  const member = cookieStore.get('member')?.value ?? 'Guest'\n  const team = cookieStore.get('team')?.value ?? 'Community'\n  const region = requestHeaders.get('x-region') ?? 'global'\n\n  return (\n    <>\n      <p>Welcome, {member}</p>\n      <p>Team: {team}</p>\n      <p>Region: {region}</p>\n    </>\n  )\n}\n\nfunction MemberDetailsFallback() {\n  return <p role=\"status\">Loading your member details…</p>\n}\n\nexport default async function DashboardPage() {\n  // Cached with `use cache`, so it is part of the static shell.\n  const totals = await getProjectTotals()\n\n  return (\n    <main>\n      <h1>Workspace</h1>\n      <Suspense fallback={<MemberDetailsFallback />}>\n        <MemberDetails />\n      </Suspense>\n      <p>{totals.active} active projects</p>\n    </main>\n  )\n}\nEOF\nnpx next build 2>&1 | tail -40",
+        "success": true
+      },
+      {
+        "command": "(npx next start -p 3457 > /tmp/next-start.log 2>&1 &) ; for i in $(seq 1 30); do curl -s -o /dev/null http://localhost:3457/ && break; sleep 0.5; done\nstrip() { sed -e 's/<script[^>]*>[^<]*<\\/script>//g' | grep -o '<main>.*' | sed 's/<!--[^>]*-->//g' | head -c 900; echo; }\necho \"--- prerendered shell\"; cat .next/server/app/index.html | strip\necho \"--- Ada\"; curl -s -H 'Cookie: member=Ada; team=Platform' -H 'x-region: fra1' http://localhost:3457/ | strip\necho \"--- Grace\"; curl -s -H 'Cookie: member=Grace; team=Design' -H 'x-region: sfo1' http://localhost:3457/ | strip\necho \"--- anonymous\"; curl -s http://localhost:3457/ | strip\ncurl -sI http://localhost:3457/ | grep -i -E 'cache|x-nextjs'\npkill -f \"next start -p 3457\"; git status --short; git diff tsconfig.json next-env.d.ts",
+        "success": false
+      },
+      {
+        "command": "cd /workspace; pgrep -fa \"next start\" | grep -v pgrep; git status --short; git diff tsconfig.json next-env.d.ts .gitignore",
+        "success": true
+      },
+      {
+        "command": "cd /workspace; printf '.next/\\n' >> .gitignore; cat .gitignore; git status --short",
+        "success": true
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 22,
+      "outputTokens": 4918,
+      "cacheReadTokens": 328764,
+      "cacheWriteTokens": 31999,
+      "totalTokens": 365703
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}

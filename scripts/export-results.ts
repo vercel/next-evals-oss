@@ -57,6 +57,7 @@ interface AgentResult {
 // variant → base experiment (same agent harness). Hoisted to module scope so
 // both cost pricing (per eval) and the docs-impact merge resolve the same base.
 const AGENTS_MD_PAIRS: Record<string, string> = {
+  "claude-fable-5.2-high--agents-md": "claude-fable-5.2-high",
   "gemini-4-neon--agents-md": "gemini-4-neon",
   'pixel-canary--agents-md': 'pixel-canary',
   'claude-fable-5.1--agents-md': 'claude-fable-5.1',
@@ -167,6 +168,8 @@ interface ExportedData {
 const TIER_1 = new Set<string>(TIER_ONE_EXPERIMENTS);
 
 const MODEL_NAMES: Record<string, string> = {
+  "claude-fable-5.2-high": "Claude Fable 5.2 (high)",
+  "claude-fable-5.2-high--agents-md": "Claude Fable 5.2 (high) + AGENTS.md",
   "gemini-4-neon": "Gemini 4 Neon",
   "gemini-4-neon--agents-md": "Gemini 4 Neon + AGENTS.md",
   'pixel-canary': 'Pixel Canary',

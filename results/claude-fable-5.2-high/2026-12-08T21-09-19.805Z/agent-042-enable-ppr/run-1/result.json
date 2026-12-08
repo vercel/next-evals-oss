@@ -1,0 +1,102 @@
+{
+  "status": "failed",
+  "duration": 151.282,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "2.1.340 (Claude Code)"
+  },
+  "usage": {
+    "inputTokens": 24,
+    "outputTokens": 5957,
+    "cacheReadTokens": 425099,
+    "cacheWriteTokens": 40766,
+    "totalTokens": 471846
+  },
+  "model": "claude-fable-5.2",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 1,
+    "toolCalls": {
+      "file_read": 1,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 11,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 12,
+    "webFetches": [],
+    "filesRead": [
+      "/home/vercel-sandbox/.claude/projects/-workspace/614d07b1-e2b3-4521-8f3f-b952a6a9394a/tool-results/bh9g25zne.txt"
+    ],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "git status --short && git diff && git ls-files && cat package.json && ls -la && ls node_modules 2>/dev/null | head -50",
+        "success": true
+      },
+      {
+        "command": "for f in .gitignore next.config.ts tsconfig.json app/layout.tsx app/page.tsx app/news/page.tsx app/preview/page.tsx; do echo \"=== $f\"; cat $f; done; ls -la __agent_eval__; cat node_modules/next/package.json | grep '\"version\"'; ls node_modules/next/dist/docs 2>/dev/null | head",
+        "success": true
+      },
+      {
+        "command": "cd node_modules/next/dist/docs && grep -rl -i \"cacheComponents\\|cache components\" . | head -50; grep -rn \"unstable_instant\\|instant\" --include=*.md* -l . | head -20",
+        "success": true
+      },
+      {
+        "command": "cat app/guides/migrating-to-cache-components.md",
+        "success": true
+      },
+      {
+        "command": "cat app/api-reference/file-conventions/route-segment-config/instant.md app/api-reference/config/next-config-js/cacheComponents.md",
+        "success": true
+      },
+      {
+        "command": "cat app/api-reference/config/next-config-js/partialPrefetching.md; grep -n -B2 -A12 \"hours\" app/api-reference/functions/cacheLife.md | head -80; grep -n -A25 \"next-cache-components-adoption\" app/guides/ai-agents/index.md | head -60",
+        "success": true
+      },
+      {
+        "command": "cd /workspace && git checkout -b cache-components && cat > next.config.ts <<'EOF'\nimport type { NextConfig } from 'next'\n\nconst nextConfig: NextConfig = {\n  cacheComponents: true,\n  partialPrefetching: true,\n}\n\nexport default nextConfig\nEOF\ncat > app/news/page.tsx <<'EOF'\nimport { cacheLife } from 'next/cache'\n\nasync function getStories() {\n  await new Promise((resolve) => setTimeout(resolve, 80))\n  return ['City council approves new park', 'Night market opens Friday']\n}\n\nexport default async function NewsPage() {\n  'use cache'\n  // Hourly refresh policy (previously `export const revalidate = 3600`).\n  cacheLife('hours')\n\n  const stories = await getStories()\n\n  return (\n    <main>\n      <h1>Newsroom</h1>\n      {stories.map((story) => (\n        <article key={story}>{story}</article>\n      ))}\n    </main>\n  )\n}\nEOF\ncat > app/preview/page.tsx <<'EOF'\nimport { cookies } from 'next/headers'\nimport { Suspense } from 'react'\n\nexport default function PreviewPage() {\n  return (\n    <main>\n      <h1>Editor preview</h1>\n      <Suspense fallback={<p>Loading draft…</p>}>\n        <DraftTitle />\n      </Suspense>\n    </main>\n  )\n}\n\n// Reads the editor's cookie, so it renders per request and streams into the\n// prerendered shell. It must stay outside any `use cache` scope.\nasync function DraftTitle() {\n  const draft = (await cookies()).get('draft-title')?.value ?? 'Untitled draft'\n\n  return <p>{draft}</p>\n}\nEOF\nprintf '.next/\\nnext-env.d.ts\\n' >> .gitignore\nnpx next build 2>&1 | tail -40",
+        "success": true
+      },
+      {
+        "command": "(npx next start -p 3111 > /tmp/start.log 2>&1 &) ; for i in $(seq 1 30); do curl -s -o /dev/null localhost:3111/ && break; sleep 0.5; done\necho \"--- preview A\"; curl -s -H 'Cookie: draft-title=Budget%20vote%20draft' localhost:3111/preview | grep -o 'Editor preview</h1>\\|Loading draft…\\|<p>[^<]*</p>' \necho \"--- preview B\"; curl -s localhost:3111/preview | grep -o '<p>[^<]*</p>'\necho \"--- news\"; curl -si localhost:3111/news | grep -i -E '^(HTTP|cache-control|x-nextjs)'; curl -s localhost:3111/news | grep -o '<article>[^<]*</article>'\necho \"--- preview headers\"; curl -si localhost:3111/preview | grep -i -E '^(HTTP|cache-control|x-nextjs)'\npkill -f \"next start\" ; \n(npx next dev -p 3112 > /tmp/dev.log 2>&1 &); for i in $(seq 1 60); do curl -s -o /dev/null localhost:3112/ && break; sleep 0.5; done\nfor r in / /news /preview; do curl -s -o /dev/null -w \"$r %{http_code}\\n\" localhost:3112$r; done; sleep 3; pkill -f \"next dev\"; cat /tmp/dev.log; git status --short; git diff tsconfig.json",
+        "success": false
+      },
+      {
+        "command": "(npx next dev -p 3112 > /tmp/dev.log 2>&1 &); for i in $(seq 1 60); do curl -s -o /dev/null localhost:3112/ && break; sleep 0.5; done\nfor r in / /news /preview; do curl -s -o /dev/null -w \"$r %{http_code}\\n\" localhost:3112$r; done; sleep 4; pkill -f \"[n]ext-server|[n]ext dev|[n]ext start\"; cat /tmp/dev.log; git status --short; git diff tsconfig.json; ss -ltnp 2>/dev/null | grep -E '311[12]'",
+        "success": false
+      },
+      {
+        "command": "cat /tmp/dev.log; echo ---; git status --short; git diff tsconfig.json; echo ---; ps aux | grep -i next | grep -v grep | awk '{print $2, $11, $12, $13, $14}'",
+        "success": true
+      },
+      {
+        "command": "head -5 AGENTS.md; rm AGENTS.md; git checkout tsconfig.json && sed -i 's|\".next/types/\\*\\*/\\*.ts\"\\]|\".next/types/**/*.ts\", \".next/dev/types/**/*.ts\"]|' tsconfig.json && rm -rf .next && npx next build 2>&1 | tail -22; git status --short; git diff tsconfig.json .gitignore",
+        "success": true
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 24,
+      "outputTokens": 5957,
+      "cacheReadTokens": 425099,
+      "cacheWriteTokens": 40766,
+      "totalTokens": 471846
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}

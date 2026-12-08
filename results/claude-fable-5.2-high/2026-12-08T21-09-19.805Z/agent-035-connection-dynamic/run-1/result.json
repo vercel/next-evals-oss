@@ -1,0 +1,94 @@
+{
+  "status": "passed",
+  "duration": 141.259,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "2.1.340 (Claude Code)"
+  },
+  "usage": {
+    "inputTokens": 22,
+    "outputTokens": 3229,
+    "cacheReadTokens": 357435,
+    "cacheWriteTokens": 28780,
+    "totalTokens": 389466
+  },
+  "model": "claude-fable-5.2",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 1,
+    "toolCalls": {
+      "file_read": 1,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 9,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 10,
+    "webFetches": [],
+    "filesRead": [
+      "/home/vercel-sandbox/.claude/projects/-workspace/87b6feab-9a88-43e8-8683-25e9c22db1a0/tool-results/bski33x1g.txt"
+    ],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "git status --short && git diff && ls -la && cat package.json && find . -path ./node_modules -prune -o -type f -not -path './.git/*' -not -name package-lock.json -print | head -100",
+        "success": true
+      },
+      {
+        "command": "for f in next.config.ts components/request-metadata.tsx app/layout.tsx app/page.tsx __agent_eval__/run.mjs .gitignore tsconfig.json; do echo \"=== $f\"; cat $f; done; cat node_modules/next/package.json | grep '\"version\"'; ls node_modules/next/dist/docs 2>/dev/null | head",
+        "success": true
+      },
+      {
+        "command": "cd node_modules/next/dist/docs && grep -rl \"cacheComponents\" . | head -40; grep -rln \"Math.random\\|randomUUID\" . | head -20",
+        "success": true
+      },
+      {
+        "command": "cat app/api-reference/functions/io.md app/api-reference/functions/connection.md messages/blocking-prerender-random.md messages/blocking-prerender-current-time.md",
+        "success": true
+      },
+      {
+        "command": "cat app/api-reference/config/next-config-js/cacheComponents.md | head -80; grep -n \"io\\b\" ../server/web/spec-extension/../../../cache.d.ts ../../cache.d.ts 2>/dev/null | head",
+        "success": true
+      },
+      {
+        "command": "cd /workspace && cat > next.config.ts <<'EOF'\nimport type { NextConfig } from 'next'\n\nconst nextConfig: NextConfig = {\n  cacheComponents: true,\n  partialPrefetching: true,\n}\n\nexport default nextConfig\nEOF\ncat > components/request-metadata.tsx <<'EOF'\nimport { randomUUID } from 'node:crypto'\nimport { io } from 'next/cache'\n\n// Rendered behind a <Suspense> boundary: `io()` keeps everything after it out\n// of every prerender, so these values are produced fresh for each request.\nexport async function RequestMetadata() {\n  await io()\n\n  const generatedAt = new Date().toISOString()\n  const sample = Math.random()\n  const requestId = randomUUID()\n\n  return (\n    <aside>\n      Request {requestId} generated at {generatedAt} (sample {sample})\n    </aside>\n  )\n}\n\n// Deterministic placeholder that ships in the static shell.\nexport function RequestMetadataFallback() {\n  return <aside aria-busy=\"true\">Loading request details…</aside>\n}\nEOF\ncat > app/layout.tsx <<'EOF'\nimport { Suspense, type ReactNode } from 'react'\nimport {\n  RequestMetadata,\n  RequestMetadataFallback,\n} from '@/components/request-metadata'\n\nexport default function RootLayout({ children }: { children: ReactNode }) {\n  return (\n    <html lang=\"en\">\n      <body>\n        <nav>Operations</nav>\n        <Suspense fallback={<RequestMetadataFallback />}>\n          <RequestMetadata />\n        </Suspense>\n        {children}\n      </body>\n    </html>\n  )\n}\nEOF\nnpx next build 2>&1 | tail -40",
+        "success": true
+      },
+      {
+        "command": "(npx next start -p 3457 >/tmp/next-start.log 2>&1 &) ; for i in $(seq 1 30); do curl -s -o /dev/null http://localhost:3457/ && break; sleep 0.5; done\nfor i in 1 2; do curl -s http://localhost:3457/ | grep -o 'Request <!-- -->[^<]*<!-- -->[^<]*<!-- -->[^<]*<!-- -->[^<]*<!-- -->[^<]*' ; done\necho \"--- prerendered shell:\"; grep -o '<body.*' .next/server/app/index.html | sed 's/<script.*//' \npkill -f \"next start\" ; git status --short",
+        "success": false
+      },
+      {
+        "command": "printf '.next/\\nnext-env.d.ts\\n' >> .gitignore; git status --short; git diff tsconfig.json; pgrep -f \"next start\" || echo \"server stopped\"",
+        "success": true
+      },
+      {
+        "command": "curl -s -o /dev/null -m 2 -w '%{http_code}\\n' http://localhost:3457/ || echo \"not listening\"",
+        "success": true
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 22,
+      "outputTokens": 3229,
+      "cacheReadTokens": 357435,
+      "cacheWriteTokens": 28780,
+      "totalTokens": 389466
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}

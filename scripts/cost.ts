@@ -39,6 +39,7 @@ export interface Pricing {
  * When adding a model, add its price here or /evals shows N/A for that row.
  */
 export const MODEL_PRICING: Record<string, Pricing | null> = {
+  "claude-fable-5.2-high": {"input":8,"output":40,"cacheRead":0.2,"cacheWrite":10},
   "gemini-4-neon": {"input":3,"output":15,"cacheRead":0.15,"cacheWrite":0},
   // Same in/out/cache-write as Fable 5, but cache reads are a quarter of it
   // ($0.25 vs $1 per 1M) — the gateway catalog's `anthropic/claude-fable-5.1`

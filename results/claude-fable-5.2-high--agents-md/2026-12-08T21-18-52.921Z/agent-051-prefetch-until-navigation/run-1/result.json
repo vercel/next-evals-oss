@@ -1,0 +1,132 @@
+{
+  "status": "passed",
+  "duration": 210.088,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "2.1.340 (Claude Code)"
+  },
+  "usage": {
+    "inputTokens": 34,
+    "outputTokens": 7440,
+    "cacheReadTokens": 754156,
+    "cacheWriteTokens": 40664,
+    "totalTokens": 802294
+  },
+  "model": "claude-fable-5.2",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 2,
+    "toolCalls": {
+      "file_read": 0,
+      "file_write": 1,
+      "file_edit": 2,
+      "shell": 18,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 21,
+    "webFetches": [],
+    "filesRead": [],
+    "filesModified": [
+      "/workspace/app/projects/[slug]/page.tsx",
+      "/workspace/app/page.tsx",
+      "/workspace/next.config.ts"
+    ],
+    "shellCommands": [
+      {
+        "command": "cat package.json && git diff package.json && git ls-files && ls node_modules/next/dist/docs/ && cat next.config.* 2>/dev/null",
+        "success": true
+      },
+      {
+        "command": "grep -rIl -iE \"prefetch\" node_modules/next/dist/docs/ | head -50",
+        "success": true
+      },
+      {
+        "command": "for f in app/layout.tsx app/page.tsx \"app/projects/[slug]/page.tsx\" lib/data.ts tsconfig.json; do echo \"=== $f\"; cat \"$f\"; done; cat node_modules/next/package.json | grep '\"version\"'; wc -l node_modules/next/dist/docs/app/guides/{adopting-partial-prefetching,instant-navigation,optimizing-prefetching,prefetching,optimizing-the-static-shell}.md node_modules/next/dist/docs/app/api-reference/file-conventions/route-segment-config/*.md",
+        "success": true
+      },
+      {
+        "command": "cat node_modules/next/dist/docs/app/guides/optimizing-prefetching.md",
+        "success": true
+      },
+      {
+        "command": "cd node_modules/next/dist/docs/app/api-reference; cat functions/navigation.md config/next-config-js/partialPrefetching.md file-conventions/route-segment-config/prefetch.md",
+        "success": true
+      },
+      {
+        "command": "cd /workspace/node_modules/next/dist/docs/app; grep -n -A40 '^### `prefetch`' api-reference/components/link.md | head -90; sed -n 1,80p guides/adopting-partial-prefetching.md",
+        "success": true
+      },
+      {
+        "command": "cd /workspace && npx next build 2>&1 | tail -30; ls node_modules/.bin | grep -iE \"playwright|puppeteer\"; ls node_modules/@next 2>/dev/null",
+        "success": true
+      },
+      {
+        "command": "git status --short && git diff tsconfig.json | head -30; which chromium chromium-browser google-chrome 2>/dev/null; ls ~/.cache/ms-playwright 2>/dev/null; grep -n \"NEXT_ROUTER_PREFETCH_HEADER\\|NEXT_ROUTER_SEGMENT_PREFETCH_HEADER\\|NEXT_ROUTER_STATE_TREE_HEADER\\|NEXT_INSTANT\\|RSC_HEADER =\" node_modules/next/dist/client/components/app-router-headers.js",
+        "success": true
+      },
+      {
+        "command": "cd /workspace/node_modules/next/dist; sed -n 105,130p client/components/app-router-headers.js; grep -n \"NEXT_ROUTER_PREFETCH_HEADER\\]\" -r client/components/segment-cache/*.js | head; grep -n \"'2'\\|'3'\\|\\\"2\\\"\" client/components/segment-cache/cache.js | head -20",
+        "success": true
+      },
+      {
+        "command": "cd /workspace/node_modules/next/dist; sed -n 1700,1775p client/components/segment-cache/cache.js",
+        "success": true
+      },
+      {
+        "command": "cd /workspace && (npx next start -p 3111 > /tmp/next-start.log 2>&1 &) ; sleep 4\nTREE=$(node -e 'console.log(encodeURIComponent(JSON.stringify([\"\",{\"children\":[\"__PAGE__\",{}]},null,null,true])))')\nfor stage in 3 2 4; do\n  echo \"=== next-router-prefetch: $stage\"\n  curl -s -o /tmp/out-$stage.txt -w \"status=%{http_code} time=%{time_total}s\\n\" -H \"rsc: 1\" -H \"next-router-prefetch: $stage\" -H \"next-router-state-tree: $TREE\" \"http://localhost:3111/projects/acme\"\n  for s in \"Acme Storefront\" \"Loading project\" \"Loading details\" \"Commerce storefront\" \"Production deployment\"; do printf \"  %-24s %s\\n\" \"$s\" \"$(grep -c \"$s\" /tmp/out-$stage.txt)\"; done\ndone\necho \"=== navigation (no prefetch header)\"\ncurl -s -o /tmp/out-nav.txt -w \"status=%{http_code} time=%{time_total}s\\n\" -H \"rsc: 1\" -H \"next-router-state-tree: $TREE\" \"http://localhost:3111/projects/acme\"\nfor s in \"Acme Storefront\" \"Commerce storefront\" \"Production deployment\"; do printf \"  %-24s %s\\n\" \"$s\" \"$(grep -c \"$s\" /tmp/out-nav.txt)\"; done\ntail -5 /tmp/next-start.log",
+        "success": true
+      },
+      {
+        "command": "cd /workspace\nTREE=$(node -e 'console.log(encodeURIComponent(JSON.stringify([\"\",{\"children\":[\"__PAGE__\",{}]},null,null,true])))')\nreq() { # $1 = prefetch stage or \"\" ; prints final status/time, writes body\n  local H=(-H \"rsc: 1\" -H \"next-router-state-tree: $TREE\"); [ -n \"$1\" ] && H+=(-H \"next-router-prefetch: $1\")\n  local loc=$(curl -s -o /dev/null -w \"%{redirect_url}\" \"${H[@]}\" \"http://localhost:3111/projects/acme\")\n  curl -s -o \"/tmp/out-${1:-nav}.txt\" -w \"status=%{http_code} time=%{time_total}s url=$loc\\n\" \"${H[@]}\" \"$loc\"\n  for s in \"Acme Storefront\" \"Loading project\" \"Loading details\" \"Commerce storefront\" \"Production deployment\"; do printf \"  %-24s %s\\n\" \"$s\" \"$(grep -c \"$s\" \"/tmp/out-${1:-nav}.txt\")\"; done\n}\necho \"=== App Shell (3)\"; req 3\necho \"=== per-link prefetch (2) — what <Link prefetch={true}> requests\"; req 2\necho \"=== navigation\"; req \"\"",
+        "success": true
+      },
+      {
+        "command": "cd /workspace; tail -20 /tmp/next-start.log; curl -s http://localhost:3111/ | grep -o 'href=\"/projects[^>]*>' ; curl -s -o /dev/null -w \"%{http_code}\\n\" http://localhost:3111/projects/acme",
+        "success": true
+      },
+      {
+        "command": "cd /workspace/node_modules/next/dist; cat server/app-render/parse-and-validate-flight-router-state.js | sed -n 1,80p; grep -n \"flightRouterStateSchema\\|s.tuple\\|s.union\\|s.optional\\|s.nullable\" -r shared/lib/app-router-types.js server/app-render/types.js 2>/dev/null | head -30",
+        "success": true
+      },
+      {
+        "command": "cd /workspace/node_modules/next/dist; sed -n 20,75p server/app-render/types.js; grep -n \"prepareFlightRouterStateForRequest\" -A40 client/flight-data-helpers.js | sed -n 1,80p",
+        "success": true
+      },
+      {
+        "command": "cd /workspace\nTREE=$(node -e 'console.log(encodeURIComponent(JSON.stringify([\"\",{\"children\":[\"__PAGE__\",{}]},null,\"refetch\"])))')\nreq() {\n  local H=(-H \"rsc: 1\" -H \"next-router-state-tree: $TREE\"); [ -n \"$1\" ] && H+=(-H \"next-router-prefetch: $1\")\n  local loc=$(curl -s -o /dev/null -w \"%{redirect_url}\" \"${H[@]}\" \"http://localhost:3111/projects/$2\")\n  curl -s -o \"/tmp/out-${1:-nav}.txt\" -w \"status=%{http_code} time=%{time_total}s\\n\" \"${H[@]}\" \"$loc\"\n  for s in \"$3\" \"Loading project\" \"Loading details\" \"$4\" \"$5\"; do printf \"  %-24s %s\\n\" \"$s\" \"$(grep -c \"$s\" \"/tmp/out-${1:-nav}.txt\")\"; done\n}\necho \"=== App Shell (3)\"; req 3 acme \"Acme Storefront\" \"Commerce storefront\" \"Production deployment\"\necho \"=== per-link prefetch (2)\"; req 2 acme \"Acme Storefront\" \"Commerce storefront\" \"Production deployment\"\necho \"=== per-link prefetch (2), orbit\"; req 2 orbit \"Orbit Analytics\" \"Product analytics\" \"Report published\"\necho \"=== navigation\"; req \"\" acme \"Acme Storefront\" \"Commerce storefront\" \"Production deployment\"\ntail -3 /tmp/next-start.log",
+        "success": true
+      },
+      {
+        "command": "pkill -f \"next start\" ; pkill -f \"next-server\"; cat .gitignore; rm -rf .next; git status --short",
+        "success": false
+      },
+      {
+        "command": "cd /workspace; cat .gitignore; rm -rf .next; git status --short; (curl -s -o /dev/null -m 2 -w \"%{http_code}\\n\" http://localhost:3111/ || echo \"server stopped\")",
+        "success": true
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 34,
+      "outputTokens": 7440,
+      "cacheReadTokens": 754156,
+      "cacheWriteTokens": 40664,
+      "totalTokens": 802294
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}
