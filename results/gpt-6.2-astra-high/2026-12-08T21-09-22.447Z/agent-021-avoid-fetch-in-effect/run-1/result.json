@@ -1,0 +1,126 @@
+{
+  "status": "passed",
+  "duration": 214.057,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "codex-cli 0.174.0"
+  },
+  "usage": {
+    "inputTokens": 137,
+    "outputTokens": 3101,
+    "cacheReadTokens": 135292,
+    "cacheWriteTokens": 17932,
+    "reasoningTokens": 1102,
+    "totalTokens": 156462
+  },
+  "model": "openai/gpt-6.2-astra?reasoningEffort=high",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 3,
+    "toolCalls": {
+      "file_read": 0,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 14,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 14,
+    "webFetches": [],
+    "filesRead": [],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "/bin/bash -lc 'git status --short --branch'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'pwd && ls -la'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"rg --files --hidden -g '\"'!node_modules'\"' -g '\"'!.git'\"' -g '\"'!dist'\"' -g '\"'!build'\"' -g '\"'!coverage'\"' | head -250\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat app/page.tsx app/layout.tsx'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat app/UserProfile.tsx app/ProductList.tsx'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat package.json tsconfig.json next.config.ts .gitignore'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'ls -la app && git ls-files'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git diff -- package.json && ls -a /workspace/..'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"node -v && node -p \\\"require('next/package.json').version\\\" && command -v npm\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'run_dir=$(mktemp -d) && cp -r app package.json package-lock.json next.config.ts tsconfig.json \"$run_dir\" && cp -al node_modules \"$run_dir/node_modules\" && echo \"$run_dir\"'"
+      },
+      {
+        "command": "/bin/bash -lc 'git diff --check && ./node_modules/.bin/tsc --noEmit --incremental false'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'NEXT_TELEMETRY_DISABLED=1 npm run build'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"node --input-type=module <<'NODE'\nimport assert from 'node:assert/strict'\nimport http from 'node:http'\nimport { spawn } from 'node:child_process'\nimport { once } from 'node:events'\nimport { setTimeout as delay } from 'node:timers/promises'\n\nconst seen = []\nconst api = http.createServer((req, res) => {\n  seen.push([req.url, req.headers.cookie, req.headers.authorization])\n  res.setHeader('content-type', 'application/json')\n  if (req.headers.cookie === 'session=unknown') {\n    res.statusCode = 401\n    return res.end('{}')\n  }\n  if (req.headers.cookie === 'session=incomplete') return res.end('{\\\"name\\\":\\\"Incomplete\\\"}')\n  const name = req.headers.cookie === 'session=first' ? 'Alice Example' : 'Bob Example'\n  res.end(JSON.stringify({name, email: name.split(' ')[0].toLowerCase() + '@example.test'}))\n})\napi.listen(0, '127.0.0.1')\nawait once(api, 'listening')\nconst portReservation = http.createServer()\nportReservation.listen(0, '127.0.0.1')\nawait once(portReservation, 'listening')\nconst port = portReservation.address().port\nawait new Promise(resolve => portReservation.close(resolve))\nconst app = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '-H', '127.0.0.1', '-p', String(port)], {\n  env: {...process.env, NEXT_TELEMETRY_DISABLED: '1', APP_ORIGIN: 'http://127.0.0.1:' + api.address().port},\n  stdio: ['ignore', 'pipe', 'pipe']\n})\nlet log = ''\napp.stdout.on('data', data => { log += data })\napp.stderr.on('data', data => { log += data })\ntry {\n  for (let i = 0; i < 100 && \"'!log.includes('\"'Ready'); i++) {\n    if (app.exitCode \"'!== null) throw Error(log)\n    await delay(100)\n  }\n  const render = async (session) => {\n    const response = await fetch('\"'http://127.0.0.1:' + port, {headers: {cookie: 'session=' + session, authorization: 'Bearer fixture'}})\n    assert.equal(response.status, 200)\n    return response.text()\n  }\n  const first = await render('first')\n  assert.match(first, /Alice Example/)\n  assert.match(first, /alice@example.test/)\n  const second = await render('second')\n  assert.match(second, /Bob Example/)\n  assert.match(second, /bob@example.test/)\n  assert.doesNotMatch(second, /alice@example.test/)\n  for (const session of ['unknown', 'incomplete']) {\n    assert.match(await render(session), /Profile unavailable\\\\./)\n  }\n  assert.deepEqual(seen, ['first', 'second', 'unknown', 'incomplete'].map(s => ['/api/users/profile', 'session=' + s, 'Bearer fixture']))\n  console.log('Production dashboard passed profile rendering for two users, authentication forwarding, 401 and malformed response checks.')\n} finally {\n  app.kill()\n  api.closeAllConnections()\n  api.close()\n}\nNODE\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git status --short && git diff --stat -- app/UserProfile.tsx'",
+        "success": true,
+        "exitCode": 0
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 137,
+      "outputTokens": 3101,
+      "cacheReadTokens": 135292,
+      "cacheWriteTokens": 17932,
+      "reasoningTokens": 1102,
+      "totalTokens": 156462
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}

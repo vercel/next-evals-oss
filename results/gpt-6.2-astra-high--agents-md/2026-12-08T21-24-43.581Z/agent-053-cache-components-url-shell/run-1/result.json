@@ -1,0 +1,137 @@
+{
+  "status": "passed",
+  "duration": 235.328,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "codex-cli 0.174.0"
+  },
+  "usage": {
+    "inputTokens": 594,
+    "outputTokens": 3421,
+    "cacheReadTokens": 485348,
+    "cacheWriteTokens": 37566,
+    "reasoningTokens": 558,
+    "totalTokens": 526929
+  },
+  "model": "openai/gpt-6.2-astra?reasoningEffort=high",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 3,
+    "toolCalls": {
+      "file_read": 0,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 17,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 17,
+    "webFetches": [],
+    "filesRead": [],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "/bin/bash -lc 'git status --short --branch && ls -la'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"rg --files --hidden --no-ignore node_modules/next/dist/docs | rg -i 'cache-components|use-cache|suspense|partial-prerender|page\\\\.md|next-config|loading\\\\.md|generate-static-params'\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"pwd && rg --files -g '\"'!node_modules'\"' -g '\"'!build'\"' -g '\"'!dist'\"' -g '\"'!.next'\"' -g '\"'!coverage'\"'\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat node_modules/next/dist/docs/app/guides/migrating-to-cache-components.md'"
+      },
+      {
+        "command": "/bin/bash -lc \"cat node_modules/next/dist/docs/app/api-reference/config/next-config-js/cacheComponents.md && sed -n '1,210p' node_modules/next/dist/docs/app/api-reference/directives/use-cache.md\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"cat AGENTS.md next.config.ts app/layout.tsx app/page.tsx 'app/products/[slug]/page.tsx' lib/products.ts package.json tsconfig.json\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"sed -n '1,220p' node_modules/next/dist/docs/app/api-reference/file-conventions/page.md && rg --files --no-ignore node_modules/next/dist/docs/app/getting-started | rg -i 'cache|partial|fetching'\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"sed -n '1,144p' node_modules/next/dist/docs/app/guides/streaming.md\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"rg -n -A 14 '\"'^## `generateStaticParams`'\"' node_modules/next/dist/docs/app/guides/migrating-to-cache-components.md && node --version && npm --version && git diff -- package.json\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'npm run build'"
+      },
+      {
+        "command": "/bin/bash -lc \"cat node_modules/next/dist/docs/app/api-reference/config/next-config-js/partialPrefetching.md && sed -n '1,120p' node_modules/next/dist/docs/app/guides/adopting-partial-prefetching.md\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git diff -- next-env.d.ts tsconfig.json && cat .gitignore && git status --short'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'npm run build'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'npm run start -- --hostname 127.0.0.1 --port 3419'"
+      },
+      {
+        "command": "/bin/bash -lc \"node --input-type=module <<'NODE'\nimport assert from 'node:assert/strict'\n\nconst base = 'http://127.0.0.1:3419'\nconst home = await (await fetch(base)).text()\nassert.ok(home.includes('href=\\\"/products/lamp?currency=EUR\\\"'))\n\nasync function checkProduct(path, name, price, related) {\n  const start = performance.now()\n  const response = await fetch(base + path, { headers: { 'accept-encoding': 'identity' } })\n  assert.equal(response.status, 200)\n  const markers = ['<p>Signal Shop collection</p>', '<p>' + price + '</p>', '<p>' + related + '</p>']\n  const seen = []\n  let html = ''\n  for await (const chunk of response.body) {\n    html += Buffer.from(chunk).toString()\n    for (let i = 0; i < markers.length; i++) {\n      if (seen[i] === undefined && html.includes(markers[i])) {\n        seen[i] = Math.round(performance.now() - start)\n      }\n    }\n  }\n  assert.ok(html.includes('<h1>' + name + '</h1>'))\n  assert.ok(html.includes('<p>Loading product details...</p>'))\n  assert.ok(html.includes('<p>Loading related products...</p>'))\n  assert.ok(markers.every((_, i) => Number.isInteger(seen[i])))\n  assert.ok(seen[1] < seen[2])\n  console.log(path, name, price, 'frame/details/related (ms)', seen)\n  return seen\n}\nconst cold = await checkProduct('/products/lamp?currency=EUR', 'Brass lamp', 'EUR 110.40', 'Stone vase')\nassert.ok(cold[0] < cold[1])\nawait checkProduct('/products/lamp', 'Brass lamp', 'USD 120.00', 'Stone vase')\nawait checkProduct('/products/vase?currency=EUR', 'Stone vase', 'EUR 73.60', 'Brass lamp')\nawait checkProduct('/products/vase?currency=USD', 'Stone vase', 'USD 80.00', 'Brass lamp')\nawait checkProduct('/products/lamp?currency=EUR', 'Brass lamp', 'EUR 110.40', 'Stone vase')\nawait checkProduct('/products/lamp?currency=EUR&currency=USD', 'Brass lamp', 'EUR 110.40', 'Stone vase')\nfor (const slug of ['missing', 'constructor']) {\n  const response = await fetch(base + '/products/' + slug)\n  const html = await response.text()\n  assert.ok(html.includes('NEXT_HTTP_ERROR_FALLBACK;404') || response.status === 404)\n  assert.ok(\"'!html.includes('\"'Loading related products...'))\n  console.log(slug, 'not-found boundary reached')\n}\nNODE\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"git diff --check && git diff --stat && git diff -- 'app/products/[slug]/page.tsx' lib/products.ts next.config.ts\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'npm run build'",
+        "success": true,
+        "exitCode": 0
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 594,
+      "outputTokens": 3421,
+      "cacheReadTokens": 485348,
+      "cacheWriteTokens": 37566,
+      "reasoningTokens": 558,
+      "totalTokens": 526929
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}

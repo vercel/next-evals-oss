@@ -1,0 +1,111 @@
+{
+  "status": "failed",
+  "duration": 179.202,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "codex-cli 0.174.0"
+  },
+  "usage": {
+    "inputTokens": 137,
+    "outputTokens": 1876,
+    "cacheReadTokens": 158143,
+    "cacheWriteTokens": 20515,
+    "reasoningTokens": 314,
+    "totalTokens": 180671
+  },
+  "model": "openai/gpt-6.2-astra?reasoningEffort=high",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 3,
+    "toolCalls": {
+      "file_read": 0,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 11,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 11,
+    "webFetches": [],
+    "filesRead": [],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "/bin/bash -lc \"pwd && rg --files -g '\"'!node_modules'\"' -g '\"'!dist'\"' -g '\"'!build'\"' -g '\"'!coverage'\"' -g '\"'!*.lock'\"' -g '\"'!package-lock.json'\"' -g '\"'!*.tsbuildinfo'\"' | head -180\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"rg --files --hidden --no-ignore node_modules/next/dist/docs | rg 'after|page\\\\.md|server-and-client|server-components' | head -80\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git status --short --branch && ls -la'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"sed -n '1,100p' node_modules/next/dist/docs/app/getting-started/server-and-client-components.md && rg --files --hidden app\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat AGENTS.md app/page.tsx app/layout.tsx next.config.ts package.json tsconfig.json .gitignore'"
+      },
+      {
+        "command": "/bin/bash -lc 'cat node_modules/next/dist/docs/app/api-reference/functions/after.md && cat node_modules/next/dist/docs/app/api-reference/functions/connection.md'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git diff --check && git diff -- app/page.tsx'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'node --version && df -P /tmp /workspace && du -sh node_modules'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'test_dir=$(mktemp -d /tmp/welcome-analytics.XXXXXX) && echo \"$test_dir\" && cp -a app next.config.ts package.json tsconfig.json \"$test_dir/\" && cp -al node_modules \"$test_dir/\" && cd \"$test_dir\" && NEXT_TELEMETRY_DISABLED=1 npm run build'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"python3 - <<'PY'\nimport http.client\nimport json\nimport os\nimport queue\nimport socket\nimport subprocess\nimport threading\nfrom http.server import BaseHTTPRequestHandler, ThreadingHTTPServer\n\nevents = queue.Queue()\nrelease = threading.Event()\n\nclass Collector(BaseHTTPRequestHandler):\n    def do_POST(self):\n        data = self.rfile.read(int(self.headers['Content-Length']))\n        events.put((self.path, json.loads(data)))\n        release.wait(10)\n        self.send_response(204)\n        self.end_headers()\n\n    def log_message(self, *args):\n        pass\n\ncollector = ThreadingHTTPServer(('127.0.0.1', 0), Collector)\nthreading.Thread(target=collector.serve_forever, daemon=True).start()\nwith socket.socket() as sock:\n    sock.bind(('127.0.0.1', 0))\n    port = sock.getsockname()[1]\n\nenv = dict(os.environ, ANALYTICS_ENDPOINT=f'http://127.0.0.1:{collector.server_port}/events', NEXT_TELEMETRY_DISABLED='1')\nserver = subprocess.Popen(['node', 'node_modules/next/dist/bin/next', 'start', '-H', '127.0.0.1', '-p', str(port)], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)\ntry:\n    for line in server.stdout:\n        if 'Ready' in line:\n            break\n    else:\n        raise AssertionError('Next.js did not start')\n    for _ in range(2):\n        client = http.client.HTTPConnection('127.0.0.1', port, timeout=3)\n        client.request('GET', '/')\n        response = client.getresponse()\n        assert response.status == 200\n        assert b'<h1>Welcome</h1>' in response.read()\n        client.close()\n        assert events.get(timeout=3) == ('/events', {'event': 'page_view', 'path': '/'})\n    release.set()\n    print('Two complete welcome page responses and one matching analytics POST per request while both analytics responses were held open.')\nfinally:\n    release.set()\n    server.terminate()\n    server.wait(timeout=8)\n    collector.shutdown()\n    collector.server_close()\nPY\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git diff --check && git status --short'",
+        "success": true,
+        "exitCode": 0
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 137,
+      "outputTokens": 1876,
+      "cacheReadTokens": 158143,
+      "cacheWriteTokens": 20515,
+      "reasoningTokens": 314,
+      "totalTokens": 180671
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}

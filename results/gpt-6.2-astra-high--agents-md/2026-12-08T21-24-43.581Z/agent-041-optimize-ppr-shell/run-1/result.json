@@ -1,0 +1,138 @@
+{
+  "status": "passed",
+  "duration": 333.446,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "codex-cli 0.174.0"
+  },
+  "usage": {
+    "inputTokens": 366,
+    "outputTokens": 6744,
+    "cacheReadTokens": 432784,
+    "cacheWriteTokens": 41194,
+    "reasoningTokens": 3094,
+    "totalTokens": 481088
+  },
+  "model": "openai/gpt-6.2-astra?reasoningEffort=high",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 3,
+    "toolCalls": {
+      "file_read": 0,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 16,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 16,
+    "webFetches": [],
+    "filesRead": [],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "/bin/bash -lc \"pwd && git status --short --branch && rg --files -g '\"'!node_modules'\"' -g '\"'!*.lock'\"' -g '\"'!package-lock.json'\"' -g '\"'!pnpm-lock.yaml'\"' -g '\"'!yarn.lock'\"'\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"ls -la && rg --files node_modules/next/dist/docs | rg -i 'prerender|partial|cache-components|suspense|streaming|use-cache'\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat app/CardStats.tsx app/LatestInvoices.tsx app/RevenueChart.tsx && cat tsconfig.json .gitignore'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"rg -l 'static shell' node_modules/next/dist/docs/app/getting-started && cat node_modules/next/dist/docs/app/guides/streaming.md\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat AGENTS.md package.json next.config.ts && cat -n app/page.tsx app/loading.tsx app/layout.tsx'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat node_modules/next/dist/docs/app/guides/optimizing-the-static-shell.md'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"node --version && node -p 'require(\\\"next/package.json\\\").version' && git ls-files && rg -n -e '\"'^[#]+ '\"' node_modules/next/dist/docs/app/getting-started/caching.md\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'NEXT_TELEMETRY_DISABLED=1 npm run build'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"git status --short && sed -n '1,105p' node_modules/next/dist/docs/app/guides/adopting-partial-prefetching.md\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"python3 - <<'PY'\nfrom html.parser import HTMLParser\nfrom pathlib import Path\nclass VisibleText(HTMLParser):\n    ignored = False\n    def handle_starttag(self, tag, attrs):\n        if tag in ('script', 'style'): self.ignored = True\n    def handle_endtag(self, tag):\n        if tag in ('script', 'style'): self.ignored = False\n    def handle_data(self, data):\n        if not self.ignored and data.strip(): print(data.strip())\nVisibleText().feed(Path('.next/server/app/index.html').read_text())\nPY\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"git diff --check && cat app/CardStats.tsx && node -p 'typeof require(\\\"next/dist/compiled/undici\\\").MockAgent'\"",
+        "success": false,
+        "exitCode": 1
+      },
+      {
+        "command": "/bin/bash -lc 'NEXT_TELEMETRY_DISABLED=1 npm run build'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"python3 - <<'PY'\nimport http.client\nimport os\nimport socket\nimport subprocess\nimport tempfile\nimport threading\nimport time\nfrom html.parser import HTMLParser\nfrom http.server import BaseHTTPRequestHandler, ThreadingHTTPServer\nfrom pathlib import Path\nimport json\n\nclass PageText(HTMLParser):\n    def __init__(self):\n        super().__init__()\n        self.hidden_text = False\n        self.text = []\n    def handle_starttag(self, tag, attrs):\n        if tag in ('script', 'style'):\n            self.hidden_text = True\n    def handle_endtag(self, tag):\n        if tag in ('script', 'style'):\n            self.hidden_text = False\n    def handle_data(self, data):\n        if not self.hidden_text:\n            self.text.append(data)\n\ndef page_text(raw):\n    parsed = PageText()\n    parsed.feed(raw.decode())\n    return ''.join(parsed.text)\n\ndef check_shell(raw):\n    body = raw.split(b'<body', 1)[1]\n    for heading, level in [('Dashboard', 1), ('Total Revenue', 2), ('Total Invoices', 2), ('Revenue', 2), ('Latest Invoices', 2)]:\n        assert f'<h{level}>{heading}</h{level}>'.encode() in body, heading\n    assert page_text(body).count('Loading…') == 2\n    for label in ['Loading revenue', 'Loading latest invoices']:\n        assert f'aria-label=\\\"{label}\\\"'.encode() in body\n    assert 'Loading dashboard...' not in page_text(body)\n\ncheck_shell(Path('.next/server/app/index.html').read_bytes())\nprint('Prerendered HTML contains the dashboard heading, four section headings, and their loading states.', flush=True)\n\nclass Api(BaseHTTPRequestHandler):\n    count = 0\n    release = threading.Event()\n    def do_GET(self):\n        Api.count += 1\n        i = Api.count\n        if not self.release.wait(8):\n            return\n        payload = dict(totalRevenue=25000+i, totalInvoices=400+i,\n                       revenue=[dict(month=f'Month{i}', amount=1200+i)],\n                       invoices=[dict(id='invoice', name=f'Customer{i}', amount=3200+i)])\n        body = json.dumps(payload).encode()\n        self.send_response(200)\n        self.send_header('Content-Type', 'application/json')\n        self.send_header('Content-Length', str(len(body)))\n        self.end_headers()\n        self.wfile.write(body)\n    def log_message(self, *args):\n        pass\n\napi = ThreadingHTTPServer(('127.0.0.1', 0), Api)\nthreading.Thread(target=api.serve_forever, daemon=True).start()\nwith tempfile.TemporaryDirectory() as tmp:\n    preload = Path(tmp, 'mock.cjs')\n    preload.write_text(\\\"\\\"\\\"\nconst originalFetch = globalThis.fetch\nglobalThis.fetch = function (input, init) {\n  const url = typeof input === 'string' ? input : input.url ?? input.href\n  if (url === 'https://api.example.com/dashboard') {\n    return originalFetch(process.env.DASHBOARD_TEST_API)\n  }\n  return originalFetch(input, init)\n}\n\\\"\\\"\\\")\n    with socket.socket() as sock:\n        sock.bind(('127.0.0.1', 0))\n        port = sock.getsockname()[1]\n    server_log = Path(tmp, 'server.log')\n    with server_log.open('w') as log:\n        server = subprocess.Popen(['node', '--require', str(preload), 'node_modules/next/dist/bin/next', 'start',\n                                   '--hostname', '127.0.0.1', '--port', str(port)],\n                                  stdout=log, stderr=subprocess.STDOUT,\n                                  env={**os.environ, 'NEXT_TELEMETRY_DISABLED':'1', 'DASHBOARD_TEST_API':f'http://127.0.0.1:{api.server_port}/dashboard'})\n        try:\n            for _ in range(100):\n                try:\n                    with socket.create_connection(('127.0.0.1', port), .2):\n                        break\n                except OSError:\n                    time.sleep(.05)\n            for i in (1, 2):\n                Api.release.clear()\n                conn = http.client.HTTPConnection('127.0.0.1', port, timeout=5)\n                conn.request('GET', '/', headers={'User-Agent':'Mozilla/5.0', 'Accept-Encoding':'identity'})\n                res = conn.getresponse()\n                assert res.status == 200, res.status\n                shell = b''\n                while b'aria-label=\\\"Loading latest invoices\\\"' not in shell:\n                    chunk = res.read1(65536)\n                    assert chunk, 'Missing shell markup'\n                    shell += chunk\n                check_shell(shell)\n                assert b'Customer' not in shell\n                Api.release.set()\n                content = page_text(shell + res.read())\n                for value in [f'\"'$25,00{i}'\"', f'40{i}', f'Month{i}: \"'$1,20{i}'\"', f'Customer{i} - \"'$3,20{i}'\"']:\n                    assert value in content, (value, content)\n                assert Api.count == i, Api.count\n                conn.close()\n            print('Two production requests each streamed the shell while the mock API was held, then delivered current totals, revenue, and invoices with one upstream call per request.')\n        except BaseException:\n            print(server_log.read_text())\n            raise\n        finally:\n            Api.release.set()\n            server.terminate()\n            server.wait(timeout=10)\n            api.shutdown()\n            api.server_close()\nPY\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat app/ListSkeleton.tsx app/ListSkeleton.module.css app/dashboard-data.ts && ls -ld .next next-env.d.ts'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git status --short && git diff -- app tsconfig.json'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'build_artifacts=$(mktemp -d /tmp/dashboard-build.XXXXXXXX) && mv -- .next next-env.d.ts \"$build_artifacts/\" && git restore --worktree -- tsconfig.json && git diff --check && git status --short'",
+        "success": true,
+        "exitCode": 0
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 366,
+      "outputTokens": 6744,
+      "cacheReadTokens": 432784,
+      "cacheWriteTokens": 41194,
+      "reasoningTokens": 3094,
+      "totalTokens": 481088
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}

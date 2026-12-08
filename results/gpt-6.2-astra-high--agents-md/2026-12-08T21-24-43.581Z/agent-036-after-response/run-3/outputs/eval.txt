@@ -1,0 +1,93 @@
+
+ RUN  v3.2.7 /workspace
+
+ ❯ EVAL.ts (5 tests | 1 failed) 13ms
+   ✓ Component imports after from next/server 2ms
+   × Component uses after() with callback 9ms
+     → expected 'import type { Metadata } from \'next\…' to match /after\s*\(\s*(\(|async\s*\(|function|…/
+   ✓ after() callback contains logging logic 1ms
+   ✓ Does NOT use waitUntil directly 1ms
+   ✓ Does NOT await the logging operation inline 0ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 4 passed (5)
+   Start at  21:26:26
+   Duration  397ms (transform 85ms, setup 43ms, collect 41ms, tests 13ms, environment 0ms, prepare 107ms)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  EVAL.ts > Component uses after() with callback
+AssertionError: expected 'import type { Metadata } from \'next\…' to match /after\s*\(\s*(\(|async\s*\(|function|…/
+
+[32m- Expected:[39m 
+/after\s*\(\s*(\(|async\s*\(|function|async\s+function)/
+
+[31m+ Received:[39m 
+"import type { Metadata } from 'next'
+
+export const metadata: Metadata = {
+  title: 'Welcome Page',
+  description: 'A page with analytics logging',
+}
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode
+}>) {
+  return (
+    <html lang=\"en\">
+      <body>{children}</body>
+    </html>
+  )
+}
+
+import { after, connection } from 'next/server'
+
+async function logPageView() {
+  const event = { event: 'page_view', path: '/' }
+  const endpoint = process.env.ANALYTICS_ENDPOINT
+
+  if (!endpoint) {
+    console.info(JSON.stringify(event))
+    return
+  }
+
+  try {
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(event),
+    })
+    if (!response.ok) {
+      console.error('Page view logging failed with HTTP status', response.status)
+    }
+  } catch (error) {
+    console.error('Page view logging failed', error)
+  }
+}
+
+export default async function Home() {
+  // Register the page view only when a request reaches the page.
+  await connection()
+  after(logPageView)
+
+  return (
+    <main>
+      <h1>Welcome</h1>
+    </main>
+  )
+}
+"
+
+ ❯ EVAL.ts:33:19
+     31| 
+     32|   // Should call after() with a callback function
+     33|   expect(content).toMatch(
+       |                   ^
+     34|     /after\s*\(\s*(\(|async\s*\(|function|async\s+function)/
+     35|   )
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
