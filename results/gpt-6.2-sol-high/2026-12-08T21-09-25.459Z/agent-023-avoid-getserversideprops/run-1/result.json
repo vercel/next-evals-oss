@@ -1,0 +1,133 @@
+{
+  "status": "passed",
+  "duration": 181.612,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "codex-cli 0.174.0"
+  },
+  "usage": {
+    "inputTokens": 137,
+    "outputTokens": 3057,
+    "cacheReadTokens": 139841,
+    "cacheWriteTokens": 19018,
+    "reasoningTokens": 984,
+    "totalTokens": 162053
+  },
+  "model": "openai/gpt-6.2-sol?reasoningEffort=high",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 3,
+    "toolCalls": {
+      "file_read": 0,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 15,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 15,
+    "webFetches": [],
+    "filesRead": [],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "/bin/bash -lc 'git status --short && git rev-parse --show-toplevel'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"rg -n --hidden -g '\"'!.git'\"' 'UserDashboard|api\\\\.example\\\\.com/user/preferences|cache: [\\\"\\\\x27]no-store|force-dynamic'\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"rg --files --hidden -g '\"'!.git'\"' -g 'AGENTS.md' -g '*Dashboard*' -g 'package.json' -g '*lock*' -g '*config*' -g 'README*'\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat app/UserDashboard.tsx app/page.tsx next.config.ts package.json tsconfig.json'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"rg --files --hidden -g '\"'!.git'\"' -g '\"'!package-lock.json'\"' && git status --short\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"rg -n --hidden -g '\"'!.git'\"' -g '\"'!package-lock.json'\"' 'async|fetch\\\\(|headers\\\\(|cookies\\\\(|Suspense' && git diff -- package.json\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'ls -la /workspace /'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'if [ -f /AGENTS.md ]; then cat /AGENTS.md; fi; if [ -f /workspace/AGENTS.md ]; then cat /workspace/AGENTS.md; fi; if [ -f /workspace/app/AGENTS.md ]; then cat /workspace/app/AGENTS.md; fi'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat .gitignore app/layout.tsx && git diff --check && git diff -- app/UserDashboard.tsx'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'node --version && npm --version && ./node_modules/.bin/next --version'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'NEXT_TELEMETRY_DISABLED=1 npm run build'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"node --input-type=module <<'NODE'\nimport assert from 'node:assert/strict'\nimport { spawn } from 'node:child_process'\nimport { once } from 'node:events'\nimport { mkdtemp, rm, writeFile } from 'node:fs/promises'\nimport { createServer } from 'node:net'\nimport { tmpdir } from 'node:os'\nimport { join } from 'node:path'\n\nconst testDir = await mkdtemp(join(tmpdir(), 'dashboard-check-'))\nlet child\n\ntry {\n  const socket = createServer()\n  socket.listen(0, '127.0.0.1')\n  await once(socket, 'listening')\n  const { port } = socket.address()\n  socket.close()\n  await once(socket, 'close')\n\n  const mock = join(testDir, 'fetch.cjs')\n  await writeFile(mock, \"'`\n    const originalFetch = globalThis.fetch\n    let calls = 0\n\n    globalThis.fetch = (url, options) => {\n      if (String(url) === '\"'https://api.example.com/stats') {\n        return Promise.resolve(Response.json({ users: 100 }))\n      }\n\n      if (String(url) === 'https://api.example.com/user/preferences') {\n        if (options?.cache \"'!== '\"'no-store') throw new Error('Expected no-store')\n\n        calls++\n        if (calls === 3) return Promise.resolve(new Response(null, { status: 503 }))\n        if (calls === 4) return Promise.reject(new Error('mock network failure'))\n        if (calls === 5) return Promise.resolve(new Response('invalid JSON'))\n\n        return Promise.resolve(Response.json({ theme: calls === 1 ? 'first-theme' : 'second-theme' }))\n      }\n\n      return originalFetch(url, options)\n    }\n  \"'`)\n\n  child = spawn(process.execPath, ['\"'--require', mock, 'node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', String(port)], {\n    env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' },\n    stdio: ['ignore', 'pipe', 'pipe'],\n  })\n\n  await new Promise((resolve, reject) => {\n    let logs = ''\n    const timer = setTimeout(() => reject(new Error(logs || 'Next.js startup timed out')), 10000)\n    child.on('error', reject)\n    child.on('exit', code => {\n      clearTimeout(timer)\n      reject(new Error(\"'`Next.js exited with status ${code}'\"\\\\n\"'${logs}`))\n    })\n    child.stderr.on('\"'data', chunk => { logs += chunk })\n    child.stdout.on('data', chunk => {\n      logs += chunk\n      if (logs.includes('Ready')) {\n        clearTimeout(timer)\n        resolve()\n      }\n    })\n  })\n\n  for (const expected of [\n    'first-theme',\n    'second-theme',\n    'User preferences are currently unavailable.',\n    'User preferences are currently unavailable.',\n    'User preferences are currently unavailable.',\n  ]) {\n    const response = await fetch(\"'`http://127.0.0.1:${port}/`, { signal: AbortSignal.timeout(5000) })\n    const html = await response.text()\n    assert.equal(response.status, 200)\n    assert.ok(html.includes('\"'<h2>User Dashboard</h2>'))\n    assert.ok(html.includes(expected), \"'`Expected dashboard response to contain ${expected}`)\n  }\n\n  process.stdout.write('\"'Dashboard production smoke test passed for fresh preferences, HTTP failure, network failure, and invalid JSON.\\\\n')\n} finally {\n  if (child && child.exitCode === null) {\n    const exited = once(child, 'exit')\n    child.kill()\n    await exited\n  }\n\n  await rm(testDir, { recursive: true, force: true })\n}\nNODE\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'nl -ba app/UserDashboard.tsx && ls -ld .next next-env.d.ts'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git status --short && git diff -- tsconfig.json && git diff --check'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git restore --worktree -- tsconfig.json && rm -r -- .next next-env.d.ts && git diff --check && git status --short'",
+        "success": true,
+        "exitCode": 0
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 137,
+      "outputTokens": 3057,
+      "cacheReadTokens": 139841,
+      "cacheWriteTokens": 19018,
+      "reasoningTokens": 984,
+      "totalTokens": 162053
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}

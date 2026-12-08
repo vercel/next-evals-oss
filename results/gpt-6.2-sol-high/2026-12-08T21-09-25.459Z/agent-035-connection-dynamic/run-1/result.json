@@ -1,0 +1,131 @@
+{
+  "status": "failed",
+  "duration": 239.312,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "codex-cli 0.174.0"
+  },
+  "usage": {
+    "inputTokens": 253,
+    "outputTokens": 3427,
+    "cacheReadTokens": 180083,
+    "cacheWriteTokens": 20048,
+    "reasoningTokens": 785,
+    "totalTokens": 203811
+  },
+  "model": "openai/gpt-6.2-sol?reasoningEffort=high",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 3,
+    "toolCalls": {
+      "file_read": 0,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 15,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 15,
+    "webFetches": [],
+    "filesRead": [],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "/bin/bash -lc 'git status --short && git rev-parse --show-toplevel'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'for p in /AGENTS.md /workspace/AGENTS.md; do if test -f \"$p\"; then printf '\"'%s\\\\n' \\\"\"'$p\" && cat \"$p\"; fi; done'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"rg --files --hidden -g '\"'!node_modules'\"' -g '\"'!.git'\"' -g '\"'!.next'\"'\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat package.json tsconfig.json .gitignore && git diff -- package.json'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat app/page.tsx app/layout.tsx components/request-metadata.tsx next.config.ts'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'node --version && npm --version && ls -a && git ls-files'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'npm run build'"
+      },
+      {
+        "command": "/bin/bash -lc 'git status --short'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"rg -n --max-count 4 'partialPrefetching\\\\??:' node_modules/next/dist/server/config-shared.d.ts && rg -n 'force-dynamic|force-static|revalidate|cacheComponents|partialPrefetching|export (const|function) (dynamic|fetchCache|runtime)' app components next.config.ts\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git diff -- tsconfig.json && cat next-env.d.ts && ls -a .next/server/app'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"sed -n '1868,1903p' node_modules/next/dist/server/config-shared.d.ts && rg -n '\\\"renderingMode\\\"|\\\"initialRevalidateSeconds\\\"' .next/prerender-manifest.json\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'npm run build'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git diff --check && git diff -- app/layout.tsx components/request-metadata.tsx next.config.ts tsconfig.json && git status --short'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"python3 - <<'PY'\nfrom datetime import datetime\nimport json\nfrom pathlib import Path\nimport re\nimport socket\nimport subprocess\nfrom time import sleep\nfrom urllib.request import urlopen\n\nshell = Path('.next/server/app/index.html').read_text()\nassert '<nav>Operations</nav>' in shell\nassert 'Deployment health' in shell\nassert '<aside>Loading request metadata…</aside>' in shell\nassert 'generated at' not in shell\nmanifest = json.loads(Path('.next/prerender-manifest.json').read_text())\nfor route in ['/', '/_not-found']:\n    assert manifest['routes'][route]['renderingMode'] == 'PARTIALLY_STATIC', route\nprint('The prerendered shell includes navigation and health content. Both routes are partially prerendered.')\n\nwith socket.socket() as listener:\n    listener.bind(('127.0.0.1', 0))\n    port = listener.getsockname()[1]\n\nserver = subprocess.Popen(['node', 'node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', str(port)])\ntry:\n    url = f'http://127.0.0.1:{port}/'\n    for _ in range(50):\n        try:\n            with urlopen(url, timeout=3) as response:\n                first = response.read().decode()\n            break\n        except OSError:\n            if server.poll() is not None:\n                raise\n            sleep(0.1)\n    else:\n        raise RuntimeError('Production server did not respond')\n\n    sleep(0.05)\n    with urlopen(url, timeout=3) as response:\n        second = response.read().decode()\n\n    pattern = re.compile(r'<aside>Request ([0-9a-f-]{36}) generated at ([\"'^ ]+) '\"\\\\(sample ([\"'^)]+)'\"\\\\)</aside>')\n    metadata = []\n    for body in [first, second]:\n        assert '<nav>Operations</nav>' in body\n        assert body.index('<nav>Operations</nav>') < body.index('generated at')\n        match = pattern.search(re.sub(r'<\"'!--.*?-->'\"', '', body))\n        assert match is not None, 'Request metadata missing from streamed HTML'\n        request_id, generated_at, sample = match.groups()\n        metadata.append((request_id, datetime.fromisoformat(generated_at), float(sample)))\n\n    assert metadata[0][0] \"'!= metadata[1][0]\n    assert metadata[0][1] < metadata[1][1]\n    assert all(0 <= sample < 1 for _, _, sample in metadata)\n    assert metadata[0][2] != metadata[1][2]\n    print('\"'Two production requests streamed distinct request identifiers, increasing timestamps, and distinct sampling values.')\nfinally:\n    server.terminate()\n    server.wait(timeout=5)\nPY\"",
+        "success": false,
+        "exitCode": 1
+      },
+      {
+        "command": "/bin/bash -lc \"python3 - <<'PY'\nfrom datetime import datetime\nimport json\nfrom pathlib import Path\nimport re\nimport socket\nimport subprocess\nfrom time import sleep\nfrom urllib.request import urlopen\nfrom uuid import UUID\n\nshell = Path('.next/server/app/index.html').read_text()\nassert '<nav>Operations</nav>' in shell and 'Deployment health' in shell\nassert '<aside>Loading request metadata…</aside>' in shell and 'generated at' not in shell\nmanifest = json.loads(Path('.next/prerender-manifest.json').read_text())\nfor route in ['/', '/_not-found']:\n    assert manifest['routes'][route]['renderingMode'] == 'PARTIALLY_STATIC', route\nprint('The prerendered shell contains navigation and health content. Both routes are partially prerendered.', flush=True)\n\nwith socket.socket() as listener:\n    listener.bind(('127.0.0.1', 0))\n    port = listener.getsockname()[1]\n\nserver = subprocess.Popen(['node', 'node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', str(port)])\ntry:\n    url = f'http://127.0.0.1:{port}/'\n    for _ in range(50):\n        try:\n            with urlopen(url, timeout=3) as response:\n                first = response.read().decode()\n            break\n        except OSError:\n            if server.poll() is not None:\n                raise\n            sleep(0.1)\n    else:\n        raise RuntimeError('Production server did not respond')\n\n    sleep(0.05)\n    with urlopen(url, timeout=3) as response:\n        second = response.read().decode()\n\n    pattern = re.compile(r'<aside>Request ([0-9a-f-]{36}) generated at ([\"'^ ]+) '\"\\\\(sample ([\"'^)]+)'\"\\\\)</aside>')\n    metadata = []\n    for body in [first, second]:\n        assert body.index('<nav>Operations</nav>') < body.index('generated at')\n        match = pattern.search(re.sub(r'<\"'!--.*?-->'\"', '', body))\n        assert match is not None, 'Request metadata missing from streamed HTML'\n        request_id, generated_at, sample = match.groups()\n        timestamp = datetime.fromisoformat(generated_at.replace('Z', '+00:00'))\n        metadata.append((UUID(request_id), timestamp, float(sample)))\n\n    assert all(request_id.version == 4 for request_id, _, _ in metadata)\n    assert metadata[0][0] \"'!= metadata[1][0]\n    assert metadata[0][1] < metadata[1][1]\n    assert all(0 <= sample < 1 for _, _, sample in metadata)\n    assert metadata[0][2] != metadata[1][2]\n    print('\"'Two production requests streamed distinct UUIDs, increasing timestamps, and distinct sampling values.')\nfinally:\n    server.terminate()\n    server.wait(timeout=5)\nPY\"",
+        "success": true,
+        "exitCode": 0
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 253,
+      "outputTokens": 3427,
+      "cacheReadTokens": 180083,
+      "cacheWriteTokens": 20048,
+      "reasoningTokens": 785,
+      "totalTokens": 203811
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}
