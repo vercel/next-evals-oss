@@ -40,6 +40,8 @@ export interface Pricing {
  */
 export const MODEL_PRICING: Record<string, Pricing | null> = {
   "gpt-6.2-sol-high": {"input":2,"output":10,"cacheRead":0.1,"cacheWrite":2.5},
+  "claude-fable-5.2-high": {"input":8,"output":40,"cacheRead":0.2,"cacheWrite":10},
+  "gemini-4-neon": {"input":3,"output":15,"cacheRead":0.15,"cacheWrite":0},
   // Same in/out/cache-write as Fable 5, but cache reads are a quarter of it
   // ($0.25 vs $1 per 1M) — the gateway catalog's `anthropic/claude-fable-5.1`
   // entry as of 2026-09-09. Claude Code caches heavily, so that difference

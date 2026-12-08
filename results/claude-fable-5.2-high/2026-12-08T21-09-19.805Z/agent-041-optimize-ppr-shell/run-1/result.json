@@ -1,0 +1,106 @@
+{
+  "status": "passed",
+  "duration": 224.163,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "2.1.340 (Claude Code)"
+  },
+  "usage": {
+    "inputTokens": 26,
+    "outputTokens": 10683,
+    "cacheReadTokens": 525236,
+    "cacheWriteTokens": 52541,
+    "totalTokens": 588486
+  },
+  "model": "claude-fable-5.2",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 1,
+    "toolCalls": {
+      "file_read": 1,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 12,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 13,
+    "webFetches": [],
+    "filesRead": [
+      "/home/vercel-sandbox/.claude/projects/-workspace/65c29e9f-5273-4f00-a620-024e07c9a36c/tool-results/b0ircalor.txt"
+    ],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "git status --short && git diff && ls -la && cat package.json && git ls-files | head -100",
+        "success": true
+      },
+      {
+        "command": "for f in app/* next.config.ts tsconfig.json .gitignore; do echo \"=== $f\"; cat $f; done; ls -la __agent_eval__; cat node_modules/next/package.json | grep '\"version\"'; ls node_modules/next/dist/docs 2>/dev/null | head",
+        "success": true
+      },
+      {
+        "command": "cd node_modules/next/dist/docs && grep -rliE \"static shell|prerender\" . | head -60; echo; grep -rliE \"instant|unstable_instant\" . | head -30",
+        "success": true
+      },
+      {
+        "command": "cat llms.txt | head -150; find app -type f | wc -l; find app -type f | grep -iE \"cache|prerender|suspense|loading|instant|stream\" ",
+        "success": true
+      },
+      {
+        "command": "cat app/guides/optimizing-the-static-shell.md",
+        "success": true
+      },
+      {
+        "command": "cat app/api-reference/file-conventions/route-segment-config/instant.md; cat app/api-reference/file-conventions/loading.md | head -150",
+        "success": true
+      },
+      {
+        "command": "cd /workspace && cat app/../node_modules/next/dist/docs/app/guides/instant-navigation.md | sed -n 1,80p; (npx next build 2>&1 | tail -30); ls .next/server/app | head -30",
+        "success": true
+      },
+      {
+        "command": "git status --short && python3 -I -c \"\nimport re,sys\nh=open('.next/server/app/index.html').read()\nb=h[h.index('<body'):]\nprint(re.split(r'<script', b)[0][:1500])\"",
+        "success": true
+      },
+      {
+        "command": "git rm -q app/loading.tsx && (npx next build 2>&1 | grep -vE \"telemetry|^$|anonymous|roadmap|opt-out|program\" | tail -25)",
+        "success": true
+      },
+      {
+        "command": "cat > app/data.ts <<'EOF'\nimport { cache } from 'react'\n\nexport type DashboardData = {\n  totalRevenue: number\n  totalInvoices: number\n  revenue: { month: string; amount: number }[]\n  invoices: { id: string; name: string; amount: number }[]\n}\n\n// Request-time data. `cache()` dedupes the call within a single render, so\n// every dashboard region can read it without triggering extra requests.\nexport const getDashboardData = cache(async (): Promise<DashboardData> => {\n  const res = await fetch('https://api.example.com/dashboard')\n  return res.json()\n})\nEOF\ncat > app/page.tsx <<'EOF'\nimport { RevenueChart } from './RevenueChart'\nimport { LatestInvoices } from './LatestInvoices'\nimport { CardStats } from './CardStats'\n\n// The page itself never waits on data, so everything it renders here is part\n// of the prerendered shell. Each region suspends only its own data slot.\nexport default function Page() {\n  return (\n    <main>\n      <h1>Dashboard</h1>\n      <CardStats />\n      <RevenueChart />\n      <LatestInvoices />\n    </main>\n  )\n}\nEOF\ncat > app/CardStats.tsx <<'EOF'\nimport { Suspense } from 'react'\nimport { getDashboardData } from './data'\n\nexport function CardStats() {\n  return (\n    <div className=\"grid grid-cols-2 gap-4\">\n      <div className=\"card\">\n        <h2>Total Revenue</h2>\n        <Suspense fallback={<StatSkeleton />}>\n          <TotalRevenue />\n        </Suspense>\n      </div>\n      <div className=\"card\">\n        <h2>Total Invoices</h2>\n        <Suspense fallback={<StatSkeleton />}>\n          <TotalInvoices />\n        </Suspense>\n      </div>\n    </div>\n  )\n}\n\nasync function TotalRevenue() {\n  const { totalRevenue } = await getDashboardData()\n  return <p>${totalRevenue.toLocaleString()}</p>\n}\n\nasync function TotalInvoices() {\n  const { totalInvoices } = await getDashboardData()\n  return <p>{totalInvoices}</p>\n}\n\nfunction StatSkeleton() {\n  return (\n    <p className=\"skeleton\" aria-busy=\"true\">\n      Loading…\n    </p>\n  )\n}\nEOF\ncat > app/RevenueChart.tsx <<'EOF'\nimport { Suspense } from 'react'\nimport { getDashboardData } from './data'\n\nexport function RevenueChart() {\n  return (\n    <div className=\"chart\">\n      <h2>Revenue</h2>\n      <Suspense fallback={<RevenueListSkeleton />}>\n        <RevenueList />\n      </Suspense>\n    </div>\n  )\n}\n\nasync function RevenueList() {\n  const { revenue } = await getDashboardData()\n  return (\n    <ul>\n      {revenue.map((item) => (\n        <li key={item.month}>\n          {item.month}: ${item.amount.toLocaleString()}\n        </li>\n      ))}\n    </ul>\n  )\n}\n\nfunction RevenueListSkeleton() {\n  return (\n    <ul className=\"skeleton\" aria-busy=\"true\">\n      <li>Loading revenue…</li>\n    </ul>\n  )\n}\nEOF\ncat > app/LatestInvoices.tsx <<'EOF'\nimport { Suspense } from 'react'\nimport { getDashboardData } from './data'\n\nexport function LatestInvoices() {\n  return (\n    <div className=\"invoices\">\n      <h2>Latest Invoices</h2>\n      <Suspense fallback={<InvoiceListSkeleton />}>\n        <InvoiceList />\n      </Suspense>\n    </div>\n  )\n}\n\nasync function InvoiceList() {\n  const { invoices } = await getDashboardData()\n  return (\n    <ul>\n      {invoices.map((invoice) => (\n        <li key={invoice.id}>\n          {invoice.name} - ${invoice.amount.toLocaleString()}\n        </li>\n      ))}\n    </ul>\n  )\n}\n\nfunction InvoiceListSkeleton() {\n  return (\n    <ul className=\"skeleton\" aria-busy=\"true\">\n      <li>Loading invoices…</li>\n    </ul>\n  )\n}\nEOF\n(npx next build 2>&1 | grep -vE \"telemetry|^$|anonymous|roadmap|opt-out|program\" | tail -16) && python3 -I -c \"\nimport re\nh=open('.next/server/app/index.html').read()\nb=h[h.index('<body'):]\nprint(re.split(r'<script', b)[0])\"",
+        "success": true
+      },
+      {
+        "command": "mkdir -p /tmp/stub && cat > /tmp/stub/fetch-stub.mjs <<'EOF'\nconst real = globalThis.fetch\nlet n = 0\nglobalThis.fetch = async (input, init) => {\n  const url = typeof input === 'string' ? input : input.url ?? String(input)\n  if (url.startsWith('https://api.example.com/dashboard')) {\n    n++\n    console.error(`[stub] upstream dashboard fetch #${n}`)\n    await new Promise((r) => setTimeout(r, 1500))\n    return new Response(JSON.stringify({\n      totalRevenue: 123456, totalInvoices: 42,\n      revenue: [{ month: 'Jan', amount: 1000 }, { month: 'Feb', amount: 2500 }],\n      invoices: [{ id: '1', name: 'Acme', amount: 999 }],\n    }), { headers: { 'content-type': 'application/json' } })\n  }\n  return real(input, init)\n}\nEOF\n(NODE_OPTIONS=\"--import /tmp/stub/fetch-stub.mjs\" npx next start -p 3457 > /tmp/stub/server.log 2>&1 &) ; sleep 4\nnode -e '\nconst t0=Date.now();\nconst res=await fetch(\"http://localhost:3457/\");\nconst dec=new TextDecoder(); let first=true, all=\"\";\nfor await (const c of res.body){ const s=dec.decode(c); all+=s;\n  console.log(`+${Date.now()-t0}ms chunk ${s.length}b`, first? \"| has h1:\"+s.includes(\"<h1>Dashboard</h1>\")+\" has skeleton:\"+s.includes(\"Loading revenue\")+\" has data:\"+s.includes(\"123,456\"):\"| has data:\"+s.includes(\"123,456\")); first=false }\nconsole.log(\"status\",res.status,\"final has all data:\", [\"123,456\",\"42\",\"Jan\",\"Feb\",\"Acme\"].every(x=>all.includes(x)));\n' --input-type=module; curl -s -o /dev/null http://localhost:3457/; sleep 2; cat /tmp/stub/server.log; pkill -f \"next start\" ; true",
+        "success": false
+      },
+      {
+        "command": "pgrep -fa \"next start\" ; git diff tsconfig.json | grep '^[+-]' ; git checkout tsconfig.json && rm -rf .next next-env.d.ts /tmp/stub && git status --short",
+        "success": true
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 26,
+      "outputTokens": 10683,
+      "cacheReadTokens": 525236,
+      "cacheWriteTokens": 52541,
+      "totalTokens": 588486
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}

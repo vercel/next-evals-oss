@@ -1,0 +1,112 @@
+{
+  "status": "passed",
+  "duration": 465.367,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "0.0.0-docs/add-vercel-ai-gateway-to-provider-docs-202604061541"
+  },
+  "usage": {
+    "inputTokens": 261760,
+    "outputTokens": 3813,
+    "cacheReadTokens": 1283127,
+    "cacheWriteTokens": 0,
+    "reasoningTokens": 12765,
+    "costUsd": 0
+  },
+  "model": "vercel/google/gemini-4-neon",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 8,
+    "toolCalls": {
+      "file_read": 21,
+      "file_write": 0,
+      "file_edit": 3,
+      "shell": 7,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 7,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 38,
+    "webFetches": [],
+    "filesRead": [
+      "/workspace/package.json",
+      "/workspace/app/page.tsx",
+      "/workspace/app/layout.tsx",
+      "/workspace/app/catalog/page.tsx",
+      "/workspace/lib/data.ts",
+      "/workspace/next.config.ts",
+      "/workspace/tsconfig.json",
+      "/workspace/node_modules/next/dist/docs/app/guides/prefetching.md",
+      "/workspace/node_modules/next/dist/docs/app/guides/optimizing-prefetching.md",
+      "/workspace/node_modules/next/dist/docs/app/guides/instant-navigation.md",
+      "/workspace/node_modules/next/dist/docs/app/guides/adopting-partial-prefetching.md",
+      "/workspace/node_modules/next/dist/docs/app/api-reference/config/next-config-js/partialPrefetching.md",
+      "/workspace/node_modules/next/dist/docs/app/api-reference/file-conventions/route-segment-config/prefetch.md",
+      "/workspace/node_modules/next/dist/docs/app/api-reference/components/link.md",
+      "/workspace/node_modules/next/dist/docs/app/api-reference/directives/use-cache.md",
+      "/workspace/node_modules/next/dist/docs/app/api-reference/functions/cacheLife.md",
+      "/workspace/node_modules/next/dist/docs/messages/instant-link-prefetch-partial.md",
+      "/workspace/node_modules/next/dist/docs/messages/instant-shell-url-data.md",
+      "/workspace/node_modules/next/dist/docs/app/api-reference/functions/prefetch.md",
+      "/workspace/node_modules/next/dist/docs/app/api-reference/functions/navigation.md",
+      "/workspace/node_modules/next/dist/docs/app/api-reference/file-conventions/route-segment-config/instant.md"
+    ],
+    "filesModified": [
+      "/workspace/next.config.ts",
+      "/workspace/app/page.tsx",
+      "/workspace/lib/data.ts"
+    ],
+    "shellCommands": [
+      {
+        "command": "npm run build",
+        "success": true
+      },
+      {
+        "command": "npm run build",
+        "success": true
+      },
+      {
+        "command": "node -e '\nimport { spawn } from \"node:child_process\";\n\nconst port = 3456;\nconst server = spawn(\"npx\", [\"next\", \"start\", \"-p\", String(port)], {\n  stdio: [\"ignore\", \"pipe\", \"pipe\"],\n});\n\nawait new Promise((resolve, reject) => {\n  const timeout = setTimeout(() => reject(new Error(\"Server start timeout\")), 10000);\n  server.stdout.on(\"data\", (d) => {\n    const s = d.toString();\n    if (s.includes(\"Ready\")) {\n      clearTimeout(timeout);\n      resolve();\n    }\n  });\n  server.stderr.on(\"data\", (d) => process.stderr.write(d));\n});\n\ntry {\n  // 1. Check home page\n  const homeRes = await fetch(`http://localhost:${port}/`);\n  const homeHtml = await homeRes.text();\n  console.log(\"HOME status:\", homeRes.status, \"has featured link:\", homeHtml.includes(\"/catalog?category=featured\"), \"has sale link:\", homeHtml.includes(\"/catalog?category=sale\"));\n\n  // 2. Check /catalog?category=sale direct load\n  const t0 = Date.now();\n  const saleRes = await fetch(`http://localhost:${port}/catalog?category=sale`);\n  const saleHtml = await saleRes.text();\n  console.log(\"SALE direct:\", saleRes.status, \"ms:\", Date.now() - t0, \"has heading:\", saleHtml.includes(\"Products on sale\"), \"has Canvas Tote:\", saleHtml.includes(\"Canvas Tote\"), \"has Travel Mug:\", saleHtml.includes(\"Travel Mug\"));\n\n  // 3. Check /catalog?category=featured direct load (first time vs second time cached)\n  const t1 = Date.now();\n  const feat1 = await (await fetch(`http://localhost:${port}/catalog?category=featured`)).text();\n  console.log(\"FEATURED 1st ms:\", Date.now() - t1, \"has Desk Lamp:\", feat1.includes(\"Desk Lamp\"));\n\n  const t2 = Date.now();\n  const feat2 = await (await fetch(`http://localhost:${port}/catalog?category=featured`)).text();\n  console.log(\"FEATURED 2nd ms (cached):\", Date.now() - t2, \"has Desk Lamp:\", feat2.includes(\"Desk Lamp\"));\n\n  // 4. Check per-link prefetch (RSC: 1, Next-Router-Prefetch: 2)\n  const t3 = Date.now();\n  const prefSale = await fetch(`http://localhost:${port}/catalog?category=sale`, {\n    headers: {\n      \"RSC\": \"1\",\n      \"Next-Router-Prefetch\": \"2\",\n      \"Next-Router-Segment-Prefetch\": \"/_tree\",\n    },\n  });\n  console.log(\"PREFETCH _tree status:\", prefSale.status, \"headers:\", Object.fromEntries(prefSale.headers.entries()));\n  const prefTreeBody = await prefSale.text();\n  console.log(\"PREFETCH _tree body:\", prefTreeBody.slice(0, 500));\n\n  // 5. Check segment prefetch for /catalog with Next-Router-Prefetch: 2\n  const prefPage = await fetch(`http://localhost:${port}/catalog?category=sale`, {\n    headers: {\n      \"RSC\": \"1\",\n      \"Next-Router-Prefetch\": \"2\",\n      \"Next-Router-Segment-Prefetch\": \"/catalog/__PAGE__\",\n    },\n  });\n  const prefPageBody = await prefPage.text();\n  console.log(\"PREFETCH __PAGE__ (prefetch=2) status:\", prefPage.status, \"has Products on sale:\", prefPageBody.includes(\"Products on sale\"), \"has Canvas Tote:\", prefPageBody.includes(\"Canvas Tote\"), \"has Loading category:\", prefPageBody.includes(\"Loading category\"));\n  console.log(\"PREFETCH __PAGE__ (prefetch=2) headers:\", Object.fromEntries(prefPage.headers.entries()));\n\n  // 6. Check default App Shell prefetch (Next-Router-Prefetch: 1)\n  const prefShell = await fetch(`http://localhost:${port}/catalog?category=sale`, {\n    headers: {\n      \"RSC\": \"1\",\n      \"Next-Router-Prefetch\": \"1\",\n      \"Next-Router-Segment-Prefetch\": \"/catalog/__PAGE__\",\n    },\n  });\n  const prefShellBody = await prefShell.text();\n  console.log(\"PREFETCH __PAGE__ (prefetch=1 shell) status:\", prefShell.status, \"has Products on sale:\", prefShellBody.includes(\"Products on sale\"), \"has Canvas Tote:\", prefShellBody.includes(\"Canvas Tote\"), \"has Loading category:\", prefShellBody.includes(\"Loading category\"));\n} finally {\n  server.kill();\n}\n'",
+        "success": true
+      },
+      {
+        "command": "node -e '\nimport { spawn } from \"node:child_process\";\n\nconst port = 3457;\nconst server = spawn(\"npx\", [\"next\", \"start\", \"-p\", String(port)], {\n  stdio: [\"ignore\", \"pipe\", \"pipe\"],\n});\n\nawait new Promise((resolve, reject) => {\n  const timeout = setTimeout(() => reject(new Error(\"Server start timeout\")), 10000);\n  server.stdout.on(\"data\", (d) => {\n    const s = d.toString();\n    if (s.includes(\"Ready\")) {\n      clearTimeout(timeout);\n      resolve();\n    }\n  });\n  server.stderr.on(\"data\", (d) => process.stderr.write(d));\n});\n\ntry {\n  // Cold cache per-link prefetch (as triggered by <Link prefetch={true}>)\n  const t0 = Date.now();\n  const res = await fetch(`http://localhost:${port}/catalog?category=sale`, {\n    headers: {\n      \"RSC\": \"1\",\n      \"Next-Router-Prefetch\": \"2\",\n      \"Next-Router-Segment-Prefetch\": \"/_tree\",\n    },\n  });\n  const body = await res.text();\n  console.log(\"COLD _tree (prefetch=2) ms:\", Date.now() - t0, \"status:\", res.status);\n  console.log(body);\n\n  const t1 = Date.now();\n  const resFeat = await fetch(`http://localhost:${port}/catalog?category=featured`, {\n    headers: {\n      \"RSC\": \"1\",\n      \"Next-Router-Prefetch\": \"2\",\n      \"Next-Router-Segment-Prefetch\": \"/catalog/__PAGE__\",\n    },\n  });\n  const bodyFeat = await resFeat.text();\n  console.log(\"\\nCOLD __PAGE__ featured (prefetch=2) ms:\", Date.now() - t1, \"status:\", resFeat.status);\n  console.log(bodyFeat);\n} finally {\n  server.kill();\n}\n'",
+        "success": true
+      },
+      {
+        "command": "node -e '\nimport { spawn } from \"node:child_process\";\n\nconst port = 3458;\nconst server = spawn(\"npx\", [\"next\", \"dev\", \"-p\", String(port)], {\n  stdio: [\"ignore\", \"pipe\", \"pipe\"],\n});\n\nlet logs = \"\";\nserver.stdout.on(\"data\", (d) => { logs += d.toString(); });\nserver.stderr.on(\"data\", (d) => { logs += d.toString(); });\n\nawait new Promise((resolve, reject) => {\n  const timeout = setTimeout(() => reject(new Error(\"Dev server start timeout\\n\" + logs)), 15000);\n  const check = () => {\n    if (logs.includes(\"Ready\")) {\n      clearTimeout(timeout);\n      resolve();\n    } else {\n      setTimeout(check, 100);\n    }\n  };\n  check();\n});\n\ntry {\n  const r1 = await fetch(`http://localhost:${port}/`);\n  console.log(\"DEV / status:\", r1.status);\n  const r2 = await fetch(`http://localhost:${port}/catalog?category=featured`);\n  const h2 = await r2.text();\n  console.log(\"DEV /catalog?category=featured status:\", r2.status, \"has Desk Lamp:\", h2.includes(\"Desk Lamp\"));\n  const r3 = await fetch(`http://localhost:${port}/catalog?category=sale`);\n  const h3 = await r3.text();\n  console.log(\"DEV /catalog?category=sale status:\", r3.status, \"has Canvas Tote:\", h3.includes(\"Canvas Tote\"));\n  await new Promise((r) => setTimeout(r, 1500));\n  console.log(\"--- DEV LOGS ---\\n\" + logs);\n} finally {\n  server.kill();\n}\n'",
+        "success": true
+      },
+      {
+        "command": "git status && git diff",
+        "success": true
+      },
+      {
+        "command": "npx tsc --noEmit && npm run build",
+        "success": true
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 261760,
+      "outputTokens": 3813,
+      "cacheReadTokens": 1283127,
+      "cacheWriteTokens": 0,
+      "reasoningTokens": 12765,
+      "costUsd": 0
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}

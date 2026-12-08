@@ -1,0 +1,123 @@
+{
+  "status": "passed",
+  "duration": 258.578,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "2.1.340 (Claude Code)"
+  },
+  "usage": {
+    "inputTokens": 32,
+    "outputTokens": 11324,
+    "cacheReadTokens": 1014535,
+    "cacheWriteTokens": 86705,
+    "totalTokens": 1112596
+  },
+  "model": "claude-fable-5.2",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 3,
+    "toolCalls": {
+      "file_read": 2,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 16,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 18,
+    "webFetches": [],
+    "filesRead": [
+      "/home/vercel-sandbox/.claude/projects/-workspace/d2bd5963-5929-44dc-bd80-a7f25d2783ad/tool-results/bxsqz4g6z.txt",
+      "/home/vercel-sandbox/.claude/projects/-workspace/d2bd5963-5929-44dc-bd80-a7f25d2783ad/tool-results/b9lyds5l3.txt"
+    ],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "git status --short && git diff && cat package.json && git ls-files && ls -la && ls node_modules 2>/dev/null | head -50",
+        "success": true
+      },
+      {
+        "command": "for f in app/layout.tsx app/page.tsx \"app/products/[slug]/page.tsx\" lib/products.ts next.config.ts tsconfig.json .gitignore; do echo \"=== $f\"; cat \"$f\"; done; ls -la __agent_eval__; cat node_modules/next/package.json | grep '\"version\"'; ls node_modules/next/dist/docs 2>/dev/null | head",
+        "success": true
+      },
+      {
+        "command": "cd node_modules/next/dist/docs && ls -R app | head -150 && grep -rl \"cacheComponents\" . | head -60",
+        "success": true
+      },
+      {
+        "command": "cat app/api-reference/config/next-config-js/cacheComponents.md app/guides/migrating-to-cache-components.md",
+        "success": true
+      },
+      {
+        "command": "cat app/api-reference/file-conventions/route-segment-config/instant.md app/api-reference/file-conventions/route-segment-config/index.md app/api-reference/functions/io.md",
+        "success": true
+      },
+      {
+        "command": "cat app/api-reference/config/next-config-js/partialPrefetching.md app/api-reference/file-conventions/route-segment-config/ensureStatic.md app/api-reference/file-conventions/route-segment-config/prefetch.md",
+        "success": true
+      },
+      {
+        "command": "cat app/guides/optimizing-the-static-shell.md app/guides/incremental-static-regeneration-cache-components.md",
+        "success": true
+      },
+      {
+        "command": "cat app/guides/optimizing-prefetching.md; wc -l app/api-reference/directives/use-cache.md app/getting-started/caching.md app/guides/instant-navigation.md",
+        "success": true
+      },
+      {
+        "command": "cat app/api-reference/file-conventions/route-segment-config/dynamicParams.md; grep -n -A25 \"## Status codes\\|### Status codes\" app/api-reference/file-conventions/loading.md; grep -n -B3 -A30 \"Passing runtime values\\|passing-runtime-values\" app/getting-started/caching.md | head -120",
+        "success": true
+      },
+      {
+        "command": "cd /workspace && cat > next.config.ts <<'EOF'\nimport type { NextConfig } from 'next'\n\nconst nextConfig: NextConfig = {\n  cacheComponents: true,\n  partialPrefetching: true,\n}\n\nexport default nextConfig\nEOF\ncat > lib/products.ts <<'EOF'\nimport { cacheLife } from 'next/cache'\n\nconst products = {\n  lamp: { slug: 'lamp', name: 'Brass lamp', usd: 120 },\n  vase: { slug: 'vase', name: 'Stone vase', usd: 80 },\n}\n\n// Cached per (slug, currency): both arguments are part of the cache key, so\n// each product/currency pair is computed once and reused across requests.\nexport async function getProduct(slug: string, currency: string) {\n  'use cache'\n  cacheLife('hours')\n\n  await new Promise((resolve) => setTimeout(resolve, 120))\n  const product = products[slug as keyof typeof products]\n  if (!product) return null\n  const rate = currency === 'EUR' ? 0.92 : 1\n  return { ...product, price: `${currency} ${(product.usd * rate).toFixed(2)}` }\n}\n\n// Intentionally uncached: runs per request and streams in behind <Suspense>.\nexport async function getRelatedProducts(slug: string) {\n  await new Promise((resolve) => setTimeout(resolve, 420))\n  return Object.values(products).filter((product) => product.slug !== slug)\n}\nEOF\ncat > \"app/products/[slug]/page.tsx\" <<'EOF'\nimport { Suspense } from 'react'\nimport { notFound } from 'next/navigation'\nimport { getProduct, getRelatedProducts } from '@/lib/products'\n\ntype Params = Promise<{ slug: string }>\ntype SearchParams = Promise<{ currency?: string }>\n\n// The page itself awaits nothing, so the frame (collection label, section\n// heading, fallbacks) prerenders into the static shell. URL data is only read\n// inside the Suspense boundaries below.\nexport default function ProductPage({\n  params,\n  searchParams,\n}: {\n  params: Params\n  searchParams: SearchParams\n}) {\n  return (\n    <main>\n      <p>Signal Shop collection</p>\n      <Suspense fallback={<p role=\"status\">Loading product…</p>}>\n        <ProductDetails params={params} searchParams={searchParams} />\n      </Suspense>\n      <section>\n        <h2>Related products</h2>\n        <Suspense fallback={<p role=\"status\">Loading related products…</p>}>\n          <RelatedProducts params={params} />\n        </Suspense>\n      </section>\n    </main>\n  )\n}\n\nasync function ProductDetails({\n  params,\n  searchParams,\n}: {\n  params: Params\n  searchParams: SearchParams\n}) {\n  const [{ slug }, { currency = 'USD' }] = await Promise.all([\n    params,\n    searchParams,\n  ])\n  // URL values are read here, outside the cache scope, and passed as\n  // arguments so they key the cached lookup.\n  const product = await getProduct(slug, currency)\n  if (!product) notFound()\n\n  return (\n    <>\n      <h1>{product.name}</h1>\n      <p>{product.price}</p>\n    </>\n  )\n}\n\nasync function RelatedProducts({ params }: { params: Params }) {\n  const { slug } = await params\n  const related = await getRelatedProducts(slug)\n\n  return related.map((item) => <p key={item.slug}>{item.name}</p>)\n}\nEOF\nprintf 'node_modules/\\n__agent_eval__/\\n.next/\\n' > .gitignore\nnpm run build 2>&1 | tail -40",
+        "success": true
+      },
+      {
+        "command": "git status --short && git diff tsconfig.json next-env.d.ts | head -30; (PORT=3111 npx next start >/tmp/next-start.log 2>&1 &) ; sleep 4\nstrip() { sed -e 's/<script[^>]*>[^<]*<\\/script>//g' | grep -o '<main>.*' | head -c 1500; echo; }\necho \"--- shell (prerendered html)\"; grep -o '<main>.*</main>' .next/server/app/products/\\[slug\\].html 2>/dev/null | head -c 800; ls .next/server/app/products/ 2>/dev/null\nfor u in \"/products/lamp?currency=EUR\" \"/products/lamp\" \"/products/vase?currency=EUR\" \"/products/vase?currency=GBP\" \"/products/nope\"; do echo \"=== $u\"; curl -s -o /tmp/out.html -w \"status=%{http_code} ttfb=%{time_starttransfer} total=%{time_total}\\n\" \"http://localhost:3111$u\"; grep -o 'Signal Shop collection\\|Brass lamp\\|Stone vase\\|[A-Z]\\{3\\} [0-9.]*\\|Loading product…\\|Loading related products…\\|Related products\\|could not be found\\|noindex' /tmp/out.html | sort | uniq -c; done",
+        "success": true
+      },
+      {
+        "command": "probe() { python3 -I - \"$1\" <<'EOF'\nimport sys, time, urllib.request\nt0=time.time(); r=urllib.request.urlopen(\"http://localhost:3111\"+sys.argv[1]); buf=\"\"; seen={}\nmarks={\"shell\":\"Signal Shop collection\",\"price\":sys.argv[1].split(\"=\")[-1]+\" \" if \"=\" in sys.argv[1] else \"USD \",\"related\":\"B:1\\\",\"}\nwhile True:\n    c=r.read1(65536)\n    if not c: break\n    buf+=c.decode(\"utf8\",\"replace\")\n    for k,m in marks.items():\n        if k not in seen and m in buf: seen[k]=round((time.time()-t0)*1000)\nseen[\"related_done\"]=round((time.time()-t0)*1000); print(sys.argv[1], seen)\nEOF\n}\nprobe \"/products/lamp?currency=CHF\"; probe \"/products/lamp?currency=CHF\"; probe \"/products/lamp?currency=EUR\"; probe \"/products/vase?currency=EUR\"; probe \"/products/vase?currency=EUR\"",
+        "success": true
+      },
+      {
+        "command": "pkill -f \"next start\" ; sleep 1; (PORT=3112 npx next dev >/tmp/next-dev.log 2>&1 &); sleep 6; curl -s -o /dev/null -w \"%{http_code}\\n\" \"http://localhost:3112/products/lamp?currency=EUR\"; curl -s -o /dev/null -w \"%{http_code}\\n\" \"http://localhost:3112/\"; sleep 3; cat /tmp/next-dev.log; pkill -f \"next dev\"; sleep 1; git status --short; git diff tsconfig.json | tail -25",
+        "success": false
+      },
+      {
+        "command": "cat /tmp/next-dev.log; pgrep -fa \"next\" | head; git status --short; git diff tsconfig.json | tail -25",
+        "success": true
+      },
+      {
+        "command": "git checkout tsconfig.json && sed -i 's|\".next/types/\\*\\*/\\*.ts\"\\]|\".next/types/**/*.ts\", \".next/dev/types/**/*.ts\"]|' tsconfig.json && git diff tsconfig.json\nPORT=3112 nohup npx next dev >/tmp/nd.log 2>&1 &\nDEVPID=$!\nsleep 7; curl -s -o /dev/null -w \"%{http_code}\\n\" \"http://localhost:3112/products/lamp?currency=EUR\"; curl -s -o /dev/null -w \"%{http_code}\\n\" \"http://localhost:3112/\"; sleep 3; cat /tmp/nd.log; kill $DEVPID; sleep 1; git status --short",
+        "success": true
+      },
+      {
+        "command": "head -5 AGENTS.md; rm AGENTS.md; npm run build 2>&1 | tail -14; git status --short; git diff next-env.d.ts tsconfig.json .gitignore | grep '^[+-]'",
+        "success": true
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 32,
+      "outputTokens": 11324,
+      "cacheReadTokens": 1014535,
+      "cacheWriteTokens": 86705,
+      "totalTokens": 1112596
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}

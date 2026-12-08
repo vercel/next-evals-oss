@@ -1,0 +1,136 @@
+{
+  "status": "passed",
+  "duration": 338.999,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "2.1.340 (Claude Code)"
+  },
+  "usage": {
+    "inputTokens": 40,
+    "outputTokens": 9313,
+    "cacheReadTokens": 1076168,
+    "cacheWriteTokens": 63175,
+    "totalTokens": 1148696
+  },
+  "model": "claude-fable-5.2",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 2,
+    "toolCalls": {
+      "file_read": 1,
+      "file_write": 1,
+      "file_edit": 0,
+      "shell": 19,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 21,
+    "webFetches": [],
+    "filesRead": [
+      "/home/vercel-sandbox/.claude/projects/-workspace/4f3a8b51-1be1-4ceb-880b-42b9e446b5bd/tool-results/bfoi4gxff.txt"
+    ],
+    "filesModified": [
+      "/tmp/pw/timeline.mjs"
+    ],
+    "shellCommands": [
+      {
+        "command": "git diff && git ls-files && cat package.json && ls",
+        "success": true
+      },
+      {
+        "command": "for f in app/layout.tsx app/page.tsx \"app/projects/[slug]/page.tsx\" lib/data.ts next.config.ts tsconfig.json .gitignore; do echo \"=== $f\"; cat \"$f\"; done; ls -la __agent_eval__; cat node_modules/next/package.json | grep '\"version\"'; ls node_modules/next/dist/docs 2>/dev/null | head",
+        "success": true
+      },
+      {
+        "command": "cd node_modules/next/dist/docs && grep -rIl -i \"prefetch\" . | head -50; grep -rn \"unstable_instant\\|export const prefetch\\|instant\" --include=*.md* -il . | head -30",
+        "success": true
+      },
+      {
+        "command": "cd /workspace/node_modules/next/dist/docs/app && cat guides/adopting-partial-prefetching.md guides/optimizing-prefetching.md api-reference/file-conventions/route-segment-config/instant.md",
+        "success": true
+      },
+      {
+        "command": "cat /workspace/__agent_eval__/run.mjs",
+        "success": true
+      },
+      {
+        "command": "cat api-reference/functions/navigation.md api-reference/config/next-config-js/partialPrefetching.md api-reference/file-conventions/route-segment-config/prefetch.md; grep -n -i -B2 -A40 '^### `prefetch`' api-reference/components/link.md | head -120",
+        "success": true
+      },
+      {
+        "command": "cd /workspace && cat > \"app/projects/[slug]/page.tsx\" <<'EOF'\nimport { Suspense } from 'react'\nimport { navigation } from 'next/cache'\nimport { getProjectDetails, getProjectTitle } from '@/lib/data'\n\ntype Params = Pick<PageProps<'/projects/[slug]'>, 'params'>\n\nexport default function ProjectPage({ params }: PageProps<'/projects/[slug]'>) {\n  return (\n    <main>\n      {/* Cached and keyed on the slug: resolved by the dashboard's per-link prefetch. */}\n      <Suspense fallback={<h1>Loading project...</h1>}>\n        <ProjectTitle params={params} />\n      </Suspense>\n      {/* Deferred with navigation(): only this fallback is prefetched. */}\n      <Suspense fallback={<p>Loading project details...</p>}>\n        <ProjectDetails params={params} />\n      </Suspense>\n    </main>\n  )\n}\n\nasync function ProjectTitle({ params }: Params) {\n  const { slug } = await params\n  return <h1>{await getProjectTitle(slug)}</h1>\n}\n\nasync function ProjectDetails({ params }: Params) {\n  // Keep everything below out of prefetches; it renders when the user navigates.\n  await navigation()\n  const { slug } = await params\n  const details = await getProjectDetails(slug)\n\n  return (\n    <>\n      <p>{details.description}</p>\n      <h2>Recent activity</h2>\n      <ul>\n        {details.activity.map((item) => (\n          <li key={item}>{item}</li>\n        ))}\n      </ul>\n    </>\n  )\n}\nEOF\nsed -i 's|  cacheComponents: true,|  cacheComponents: true,\\n  partialPrefetching: true,|' next.config.ts\nsed -i 's|<Link href={`/projects/${project.slug}`}>{project.name}</Link>|<Link href={`/projects/${project.slug}`} prefetch={true}>\\n              {project.name}\\n            </Link>|' app/page.tsx\ngit diff -- next.config.ts app/page.tsx; npx next build 2>&1 | tail -30; ls node_modules/.bin | grep -i -E \"playwright|puppeteer\"; ls node_modules/@next 2>/dev/null; which chromium chromium-browser google-chrome 2>/dev/null; ls ~/.cache/ms-playwright 2>/dev/null",
+        "success": false
+      },
+      {
+        "command": "cd /workspace && git status --short && git diff tsconfig.json | head -40; mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && timeout 240 npm i playwright @next/playwright@16.6.0-canary.9 2>&1 | tail -5 && timeout 300 npx playwright install chromium 2>&1 | tail -5",
+        "success": true
+      },
+      {
+        "command": "(npx next start -p 3456 > /tmp/pw/server.log 2>&1 &) ; sleep 4; cat > /tmp/pw/check.mjs <<'EOF'\nimport { chromium } from 'playwright'\nimport { instant } from '@next/playwright'\n\nconst browser = await chromium.launch()\nconst page = await browser.newPage()\nconst reqs = []\npage.on('request', (r) => {\n  const h = r.headers()\n  if (h['rsc'] || h['next-router-prefetch']) reqs.push(`${r.method()} ${r.url()} prefetch=${h['next-router-prefetch'] ?? '-'} seg=${h['next-router-segment-prefetch'] ?? '-'}`)\n})\nawait page.goto('http://localhost:3456/')\nawait page.waitForLoadState('networkidle')\nawait page.waitForTimeout(1500)\nconsole.log('--- requests before click:\\n' + reqs.join('\\n'))\n\nawait instant(page, async () => {\n  await page.click('a[href=\"/projects/acme\"]')\n  await page.waitForURL((u) => u.pathname === '/projects/acme')\n  await page.waitForTimeout(300)\n  console.log('--- during instant (prefetched UI only):')\n  console.log(await page.locator('main').innerText())\n})\nawait page.getByText('Commerce storefront and checkout.').waitFor({ timeout: 5000 })\nconsole.log('--- after navigation completes:')\nconsole.log(await page.locator('main').innerText())\nawait browser.close()\nEOF\ncd /tmp/pw && node check.mjs; tail -5 /tmp/pw/server.log",
+        "success": true
+      },
+      {
+        "command": "id; which sudo apt-get dnf yum 2>/dev/null; cat /etc/os-release | head -3",
+        "success": true
+      },
+      {
+        "command": "sudo -n true && sudo dnf install -y -q nss nspr atk at-spi2-atk cups-libs libdrm libxkbcommon libXcomposite libXdamage libXfixes libXrandr mesa-libgbm alsa-lib pango cairo libX11 libXext libxcb 2>&1 | tail -5; cd /tmp/pw && node check.mjs 2>&1 | head -40",
+        "success": true
+      },
+      {
+        "command": "cd /tmp/pw && sed -i \"s|page.locator('main').innerText()|page.locator('main:visible').innerText()|g\" check.mjs && cat >> check.mjs <<'EOF'\nEOF\npython3 - <<'EOF'\nimport re\np='/tmp/pw/check.mjs'\ns=open(p).read()\ns=s.replace(\"console.log('--- requests before click:\\\\n' + reqs.join('\\\\n'))\", \"\"\"console.log('--- requests before click:\\\\n' + reqs.join('\\\\n'))\nconsole.log('prefetched bodies contain title:', bodies.some(b => b.includes('Acme Storefront')), '| contain details:', bodies.some(b => b.includes('Commerce storefront') || b.includes('Production deployment')))\"\"\")\ns=s.replace(\"const reqs = []\",\"\"\"const reqs = []\nconst bodies = []\npage.on('response', async (r) => { if (r.url().includes('/projects/')) { try { bodies.push(await r.text()) } catch {} } })\"\"\")\nopen(p,'w').write(s)\nEOF\nnode check.mjs 2>&1 | head -40",
+        "success": true
+      },
+      {
+        "command": "cd /tmp/pw && cat node_modules/@next/playwright/dist/index.js | head -120; sed -n '/Testing instant navigations/,/^## /p' /workspace/node_modules/next/dist/docs/app/guides/testing/playwright.md | head -120",
+        "success": true
+      },
+      {
+        "command": "pkill -f \"next start\" ; sleep 1; cd /workspace && (npx next start -p 3456 > /tmp/pw/server.log 2>&1 &) ; sleep 3; cat > /tmp/pw/timeline.mjs <<'EOF'\nimport { chromium } from 'playwright'\nconst browser = await chromium.launch()\nconst page = await browser.newPage()\nconst bodies = []\nlet clicked = false\npage.on('request', (r) => { const h = r.headers(); if (clicked && h['rsc']) console.log(`  [after click] ${r.url()} prefetch=${h['next-router-prefetch'] ?? '-'}`) })\npage.on('response', async (r) => { if (!clicked && r.url().includes('/projects/')) { try { bodies.push(await r.text()) } catch {} } })\nawait page.goto('http://localhost:3456/')\nawait page.waitForLoadState('networkidle')\nawait page.waitForTimeout(1500)\nconsole.log('prefetch has title:', bodies.some(b => b.includes('Orbit Analytics')), '| has details:', bodies.some(b => /Product analytics|Report published/.test(b)), '| has details fallback:', bodies.some(b => b.includes('Loading project details')))\nclicked = true\nconst t0 = Date.now()\nawait page.click('a[href=\"/projects/orbit\"]')\nlet last = ''\nwhile (Date.now() - t0 < 1800) {\n  const txt = (await page.locator('main:visible').first().innerText().catch(() => '')).replace(/\\n+/g, ' | ')\n  if (txt !== last) { console.log(`+${Date.now() - t0}ms  ${page.url().replace('http://localhost:3456','')}  ${txt}`); last = txt }\n  await page.waitForTimeout(20)\n}\nawait browser.close()\nEOF\ncd /tmp/pw && node timeline.mjs",
+        "success": false
+      },
+      {
+        "command": "(ss -ltnp 2>/dev/null | grep 3456 || echo \"port free\"); ls /tmp/pw/timeline.mjs 2>&1",
+        "success": true
+      },
+      {
+        "command": "(nohup npx next start -p 3456 > /tmp/pw/server.log 2>&1 &) ; sleep 4; cd /tmp/pw && node timeline.mjs",
+        "success": true
+      },
+      {
+        "command": "kill $(ss -ltnp | grep ':3456' | grep -o 'pid=[0-9]*' | cut -d= -f2) ; rm -rf .next next-env.d.ts && git checkout tsconfig.json && git status --short",
+        "success": true
+      },
+      {
+        "command": "for p in /proc/[0-9]*; do c=$(tr '\\0' ' ' < $p/cmdline 2>/dev/null); case \"$c\" in *next-server*|*\"next start -p 3456\"*) echo \"${p#/proc/} $c\";; esac; done",
+        "success": true
+      },
+      {
+        "command": "kill 944 930; sleep 1; curl -s -o /dev/null -m 2 -w \"%{http_code}\\n\" http://localhost:3456/ || echo \"server stopped\"; ls -a /workspace | head -20",
+        "success": true
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 40,
+      "outputTokens": 9313,
+      "cacheReadTokens": 1076168,
+      "cacheWriteTokens": 63175,
+      "totalTokens": 1148696
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}

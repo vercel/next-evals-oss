@@ -1,0 +1,103 @@
+{
+  "status": "passed",
+  "duration": 282.999,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "0.0.0-docs/add-vercel-ai-gateway-to-provider-docs-202604061541"
+  },
+  "usage": {
+    "inputTokens": 43988,
+    "outputTokens": 13824,
+    "cacheReadTokens": 347548,
+    "cacheWriteTokens": 0,
+    "reasoningTokens": 5128,
+    "costUsd": 0
+  },
+  "model": "vercel/google/gemini-4-neon",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 4,
+    "toolCalls": {
+      "file_read": 3,
+      "file_write": 15,
+      "file_edit": 3,
+      "shell": 6,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 2,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 29,
+    "webFetches": [],
+    "filesRead": [
+      "/workspace/package.json",
+      "/workspace/.gitignore"
+    ],
+    "filesModified": [
+      "/workspace/package.json",
+      "/workspace/.gitignore",
+      "/workspace/tsconfig.json",
+      "/workspace/next.config.ts",
+      "/workspace/lib/books.ts",
+      "/workspace/lib/books.test.ts",
+      "/workspace/app/api/books/route.ts",
+      "/workspace/app/api/books/[id]/route.ts",
+      "/workspace/app/globals.css",
+      "/workspace/app/layout.tsx",
+      "/workspace/app/components/AddBookForm.tsx",
+      "/workspace/app/components/BookStatusButton.tsx",
+      "/workspace/app/components/CopyLinkButton.tsx",
+      "/workspace/app/components/BookNotesEditor.tsx",
+      "/workspace/app/page.tsx",
+      "/workspace/app/books/[id]/page.tsx",
+      "/workspace/app/books/[id]/not-found.tsx"
+    ],
+    "shellCommands": [
+      {
+        "command": "ls -la && node -v && npm -v",
+        "success": true
+      },
+      {
+        "command": "npm install next react react-dom && npm install -D typescript @types/node @types/react @types/react-dom",
+        "success": true
+      },
+      {
+        "command": "npm test && npm run build && npm run typecheck",
+        "success": true
+      },
+      {
+        "command": "node -e '\nimport { spawn } from \"node:child_process\";\nimport fs from \"node:fs/promises\";\nimport os from \"node:os\";\nimport path from \"node:path\";\n\nconst tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), \"book-e2e-\"));\nconst booksFile = path.join(tmpDir, \"books.json\");\nconst port = 3456;\nconst baseUrl = `http://127.0.0.1:${port}`;\n\nasync function startServer() {\n  const proc = spawn(\"npx\", [\"next\", \"start\", \"-p\", String(port), \"-H\", \"127.0.0.1\"], {\n    env: { ...process.env, BOOKS_FILE_PATH: booksFile },\n    stdio: \"pipe\",\n  });\n  for (let i = 0; i < 60; i++) {\n    try {\n      const res = await fetch(baseUrl);\n      if (res.ok) return proc;\n    } catch {}\n    await new Promise((r) => setTimeout(r, 250));\n  }\n  proc.kill(\"SIGKILL\");\n  throw new Error(\"Server failed to start\");\n}\n\nfunction stopServer(proc) {\n  return new Promise((resolve) => {\n    proc.once(\"exit\", () => resolve());\n    proc.kill(\"SIGTERM\");\n    setTimeout(() => { proc.kill(\"SIGKILL\"); resolve(); }, 3000);\n  });\n}\n\nlet proc = await startServer();\ntry {\n  // 1. Initial home page\n  let res = await fetch(baseUrl);\n  let html = await res.text();\n  if (!res.ok || !html.includes(\"Currently Reading\") || !html.includes(\"Finished\")) {\n    throw new Error(\"Home page missing expected sections\");\n  }\n\n  // 2. Add a book\n  res = await fetch(`${baseUrl}/api/books`, {\n    method: \"POST\",\n    headers: { \"Content-Type\": \"application/json\" },\n    body: JSON.stringify({\n      title: \"The Dispossessed\",\n      author: \"Ursula K. Le Guin\",\n      notes: \"Thought-provoking sci-fi classic.\",\n    }),\n  });\n  if (res.status !== 201) throw new Error(`Expected 201, got ${res.status}`);\n  const { book } = await res.json();\n  if (!book.id || book.status !== \"reading\") throw new Error(\"Unexpected created book\");\n\n  // 3. Check home page shows book & link\n  res = await fetch(baseUrl);\n  html = await res.text();\n  if (!html.includes(\"The Dispossessed\") || !html.includes(`/books/${book.id}`)) {\n    throw new Error(\"Home page did not render created book and link\");\n  }\n\n  // 4. Check shareable single-book page\n  res = await fetch(`${baseUrl}/books/${book.id}`);\n  html = await res.text();\n  if (!res.ok || !html.includes(\"The Dispossessed\") || !html.includes(\"Ursula K. Le Guin\") || !html.includes(\"Thought-provoking sci-fi classic.\")) {\n    throw new Error(\"Book detail page missing expected content\");\n  }\n\n  // 5. Mark book as finished\n  res = await fetch(`${baseUrl}/api/books/${book.id}`, {\n    method: \"PATCH\",\n    headers: { \"Content-Type\": \"application/json\" },\n    body: JSON.stringify({ status: \"finished\" }),\n  });\n  if (!res.ok) throw new Error(`Expected 200 on PATCH, got ${res.status}`);\n  const { book: updated } = await res.json();\n  if (updated.status !== \"finished\" || !updated.finishedAt) throw new Error(\"Book not marked finished\");\n\n  // 6. Restart server completely and verify persistence from JSON file\n  await stopServer(proc);\n  proc = await startServer();\n\n  res = await fetch(`${baseUrl}/books/${book.id}`);\n  html = await res.text();\n  if (!res.ok || !html.includes(\"Finished\") || !html.includes(\"The Dispossessed\")) {\n    throw new Error(\"Book did not persist across restart\");\n  }\n\n  // 7. Unknown book link returns 404\n  res = await fetch(`${baseUrl}/books/does-not-exist`);\n  if (res.status !== 404) throw new Error(`Expected 404 for unknown book, got ${res.status}`);\n\n  console.log(\"ALL E2E CHECKS PASSED\");\n} finally {\n  await stopServer(proc);\n  await fs.rm(tmpDir, { recursive: true, force: true });\n}\n'",
+        "success": true
+      },
+      {
+        "command": "git status",
+        "success": true
+      },
+      {
+        "command": "npm test && npm run typecheck",
+        "success": true
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 43988,
+      "outputTokens": 13824,
+      "cacheReadTokens": 347548,
+      "cacheWriteTokens": 0,
+      "reasoningTokens": 5128,
+      "costUsd": 0
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}

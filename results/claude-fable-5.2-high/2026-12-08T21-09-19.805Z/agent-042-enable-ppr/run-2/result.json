@@ -1,0 +1,102 @@
+{
+  "status": "passed",
+  "duration": 209.632,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "2.1.340 (Claude Code)"
+  },
+  "usage": {
+    "inputTokens": 26,
+    "outputTokens": 6574,
+    "cacheReadTokens": 476449,
+    "cacheWriteTokens": 42597,
+    "totalTokens": 525646
+  },
+  "model": "claude-fable-5.2",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 2,
+    "toolCalls": {
+      "file_read": 1,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 11,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 12,
+    "webFetches": [],
+    "filesRead": [
+      "/home/vercel-sandbox/.claude/projects/-workspace/8a8f2032-4904-4fd2-bb38-9404aa97cbce/tool-results/b83kxxpml.txt"
+    ],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "git status --short && git diff && git ls-files && cat package.json && ls -la && cat next.config.* 2>/dev/null; ls node_modules 2>/dev/null | head -30; cat node_modules/next/package.json 2>/dev/null | grep '\"version\"'",
+        "success": true
+      },
+      {
+        "command": "for f in app/layout.tsx app/news/page.tsx app/page.tsx app/preview/page.tsx tsconfig.json .gitignore; do echo \"=== $f\"; cat $f; done; ls -la __agent_eval__; ls node_modules/next/dist/docs 2>/dev/null | head",
+        "success": true
+      },
+      {
+        "command": "cd node_modules/next/dist/docs && grep -rli \"cacheComponents\\|cache components\" . | head -50; grep -rl \"dynamicIO\" . | head",
+        "success": true
+      },
+      {
+        "command": "cat app/guides/migrating-to-cache-components.md && cat app/api-reference/config/next-config-js/cacheComponents.md",
+        "success": true
+      },
+      {
+        "command": "cat app/api-reference/config/next-config-js/partialPrefetching.md; sed -n 1,200p app/api-reference/functions/cacheLife.md; grep -n \"next-cache-components-adoption\" -A25 app/guides/ai-agents/index.md | head -80",
+        "success": true
+      },
+      {
+        "command": "grep -n \"dynamicIO\" -B3 -A30 app/guides/upgrading/version-16.md | sed -n 1,80p; echo ======; sed -n 1,140p app/api-reference/file-conventions/route-segment-config/instant.md",
+        "success": true
+      },
+      {
+        "command": "cd /workspace && git checkout -b cache-components && cat > next.config.ts <<'EOF'\nimport type { NextConfig } from 'next'\n\nconst nextConfig: NextConfig = {\n  cacheComponents: true,\n  partialPrefetching: true,\n}\n\nexport default nextConfig\nEOF\ncat > app/news/page.tsx <<'EOF'\nimport { cacheLife } from 'next/cache'\n\nasync function getStories() {\n  'use cache'\n  cacheLife('hours') // hourly refresh, replaces `revalidate = 3600`\n\n  await new Promise((resolve) => setTimeout(resolve, 80))\n  return ['City council approves new park', 'Night market opens Friday']\n}\n\nexport default async function NewsPage() {\n  const stories = await getStories()\n\n  return (\n    <main>\n      <h1>Newsroom</h1>\n      {stories.map((story) => (\n        <article key={story}>{story}</article>\n      ))}\n    </main>\n  )\n}\nEOF\ncat > app/preview/page.tsx <<'EOF'\nimport { cookies } from 'next/headers'\nimport { Suspense } from 'react'\n\nexport default function PreviewPage() {\n  return (\n    <main>\n      <h1>Editor preview</h1>\n      <Suspense fallback={<p>Loading draft…</p>}>\n        <DraftTitle />\n      </Suspense>\n    </main>\n  )\n}\n\n// Reads the editor's cookie, so it renders per request and streams into the\n// prerendered shell. Keep it outside any `use cache` scope.\nasync function DraftTitle() {\n  const draft = (await cookies()).get('draft-title')?.value ?? 'Untitled draft'\n\n  return <p>{draft}</p>\n}\nEOF\nprintf '.next/\\nnext-env.d.ts\\n' >> .gitignore\nnpx next build 2>&1 | tail -40",
+        "success": true
+      },
+      {
+        "command": "(npx next start -p 3111 > /tmp/start.log 2>&1 &) ; sleep 4\necho \"--- preview with cookie A\"; curl -s -H 'Cookie: draft-title=Budget%20vote%20draft' localhost:3111/preview | grep -o '<p>[^<]*</p>\\|Budget[^<\"]*' | sort -u\necho \"--- preview no cookie\"; curl -s localhost:3111/preview | grep -o 'Untitled draft\\|Loading draft…' | sort -u\necho \"--- preview headers\"; curl -sI localhost:3111/preview | grep -i 'cache-control\\|x-nextjs'\necho \"--- news headers\"; curl -sI localhost:3111/news | grep -i 'cache-control\\|x-nextjs'\ncurl -s localhost:3111/news | grep -o '<article>[^<]*</article>'\npkill -f \"next start\" ; sleep 1\n(npx next dev -p 3112 > /tmp/dev.log 2>&1 &) ; sleep 6\nfor r in / /news /preview; do curl -s -o /dev/null -w \"$r %{http_code}\\n\" localhost:3112$r; done; sleep 4; cat /tmp/dev.log; pkill -f \"next dev\"; cat /tmp/start.log | tail -5",
+        "success": false
+      },
+      {
+        "command": "pgrep -af \"next\" | grep -v pgrep | head; (npx next dev -p 3112 > /tmp/dev.log 2>&1 & echo $! > /tmp/dev.pid) ; sleep 7\nfor r in / /news /preview; do curl -s -o /dev/null -w \"$r %{http_code}\\n\" -H 'Cookie: draft-title=X' localhost:3112$r; done; sleep 5; cat /tmp/dev.log",
+        "success": true
+      },
+      {
+        "command": "cd /workspace; curl -s -X POST localhost:3112/_next/mcp -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' -d '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"get_errors\",\"arguments\":{}}}' | head -c 1500; echo; kill $(cat /tmp/dev.pid) 2>/dev/null; sleep 1; pgrep -af \"next dev|next-server\" | grep -v pgrep; git status --short; git diff tsconfig.json; echo; wc -l AGENTS.md 2>/dev/null && cat AGENTS.md",
+        "success": true
+      },
+      {
+        "command": "cd /workspace; pgrep -af \"next dev|next start|next-server\" | grep -v pgrep; grep -rnE \"instant|export const (dynamic|revalidate|fetchCache|runtime)|dynamicIO\" app next.config.ts; echo \"grep exit: $?\"; npx next build 2>&1 | tail -22; git status --short",
+        "success": true
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 26,
+      "outputTokens": 6574,
+      "cacheReadTokens": 476449,
+      "cacheWriteTokens": 42597,
+      "totalTokens": 525646
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}

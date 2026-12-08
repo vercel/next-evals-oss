@@ -1,0 +1,90 @@
+{
+  "status": "passed",
+  "duration": 189.541,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "2.1.340 (Claude Code)"
+  },
+  "usage": {
+    "inputTokens": 20,
+    "outputTokens": 7412,
+    "cacheReadTokens": 330573,
+    "cacheWriteTokens": 32559,
+    "totalTokens": 370564
+  },
+  "model": "claude-fable-5.2",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 1,
+    "toolCalls": {
+      "file_read": 1,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 8,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 9,
+    "webFetches": [],
+    "filesRead": [
+      "/home/vercel-sandbox/.claude/projects/-workspace/9bda355f-7804-43be-b513-99c62ed601aa/tool-results/b8cti94hs.txt"
+    ],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "git diff && cat package.json && git ls-files && ls node_modules/next/dist/docs/ && cat next.config.* 2>/dev/null",
+        "success": true
+      },
+      {
+        "command": "for f in app/*.tsx; do echo \"=== $f\"; cat $f; done; cat tsconfig.json; ls node_modules/next/dist/docs/app node_modules/next/dist/docs/app/*; grep -rli \"prerender\\|shell\" node_modules/next/dist/docs --include=*.md* | head -50",
+        "success": true
+      },
+      {
+        "command": "cd node_modules/next/dist/docs/app; cat guides/optimizing-the-static-shell.md; wc -l guides/streaming.md api-reference/file-conventions/loading.md guides/instant-navigation.md",
+        "success": true
+      },
+      {
+        "command": "cd /workspace/node_modules/next/dist/docs/app; grep -n \"React.cache\\|cache(\" -n getting-started/fetching-data.md | head -20; sed -n '/## Reusing data\\|### Reusing data with/,/^##/p' getting-started/fetching-data.md | head -80; grep -n \"^#\" guides/streaming.md; sed -n 1,80p api-reference/file-conventions/loading.md",
+        "success": true
+      },
+      {
+        "command": "cd /workspace/node_modules/next/dist/docs/app; sed -n 86,135p guides/streaming.md; sed -n 249,326p guides/streaming.md; sed -n 320,340p getting-started/fetching-data.md",
+        "success": true
+      },
+      {
+        "command": "cd /workspace && cat > app/page.tsx <<'EOF'\nimport { cache, Suspense } from 'react'\nimport { RevenueChart, RevenueChartSkeleton } from './RevenueChart'\nimport { LatestInvoices, LatestInvoicesSkeleton } from './LatestInvoices'\nimport { CardStats, CardStatsSkeleton } from './CardStats'\n\ntype DashboardData = {\n  totalRevenue: number\n  totalInvoices: number\n  revenue: { month: string; amount: number }[]\n  invoices: { id: string; name: string; amount: number }[]\n}\n\n// Request-time data. `cache` dedupes the call so the three regions below\n// share a single request per render instead of fetching three times.\nconst getDashboardData = cache(async (): Promise<DashboardData> => {\n  const res = await fetch('https://api.example.com/dashboard')\n  return res.json()\n})\n\n// The page itself awaits nothing, so <main>, the heading, and each region's\n// skeleton are prerendered into the static shell. Only the data-dependent\n// regions suspend and stream in at request time.\nexport default function Page() {\n  return (\n    <main>\n      <h1>Dashboard</h1>\n      <Suspense fallback={<CardStatsSkeleton />}>\n        <Stats />\n      </Suspense>\n      <Suspense fallback={<RevenueChartSkeleton />}>\n        <Revenue />\n      </Suspense>\n      <Suspense fallback={<LatestInvoicesSkeleton />}>\n        <Invoices />\n      </Suspense>\n    </main>\n  )\n}\n\nasync function Stats() {\n  const { totalRevenue, totalInvoices } = await getDashboardData()\n  return <CardStats totalRevenue={totalRevenue} totalInvoices={totalInvoices} />\n}\n\nasync function Revenue() {\n  const { revenue } = await getDashboardData()\n  return <RevenueChart revenue={revenue} />\n}\n\nasync function Invoices() {\n  const { invoices } = await getDashboardData()\n  return <LatestInvoices invoices={invoices} />\n}\nEOF\ncat >> app/CardStats.tsx <<'EOF'\n\n// Same grid, cards, and headings as CardStats so the static shell shows the\n// real labels and reserves the space the values will fill.\nexport function CardStatsSkeleton() {\n  return (\n    <div className=\"grid grid-cols-2 gap-4\" aria-busy=\"true\">\n      <div className=\"card\">\n        <h2>Total Revenue</h2>\n        <p className=\"skeleton\" aria-hidden=\"true\">\n          &nbsp;\n        </p>\n      </div>\n      <div className=\"card\">\n        <h2>Total Invoices</h2>\n        <p className=\"skeleton\" aria-hidden=\"true\">\n          &nbsp;\n        </p>\n      </div>\n    </div>\n  )\n}\nEOF\ncat >> app/RevenueChart.tsx <<'EOF'\n\n// Same container and heading as RevenueChart, with one placeholder row per\n// month so the list does not push content down when it streams in.\nexport function RevenueChartSkeleton() {\n  return (\n    <div className=\"chart\" aria-busy=\"true\">\n      <h2>Revenue</h2>\n      <ul aria-hidden=\"true\">\n        {Array.from({ length: 12 }, (_, i) => (\n          <li key={i} className=\"skeleton\">\n            &nbsp;\n          </li>\n        ))}\n      </ul>\n    </div>\n  )\n}\nEOF\ncat >> app/LatestInvoices.tsx <<'EOF'\n\n// Same container and heading as LatestInvoices, with placeholder rows that\n// reserve space for the list while it streams in.\nexport function LatestInvoicesSkeleton() {\n  return (\n    <div className=\"invoices\" aria-busy=\"true\">\n      <h2>Latest Invoices</h2>\n      <ul aria-hidden=\"true\">\n        {Array.from({ length: 5 }, (_, i) => (\n          <li key={i} className=\"skeleton\">\n            &nbsp;\n          </li>\n        ))}\n      </ul>\n    </div>\n  )\n}\nEOF\nnpx tsc --noEmit 2>&1 | tail -20; npx next build 2>&1 | tail -30",
+        "success": true
+      },
+      {
+        "command": "git status --short && git diff tsconfig.json | head -30; cat .gitignore; ls .next/server/app/ | head -20; sed 's/<script.*//' .next/server/app/index.html | head -c 3000",
+        "success": true
+      },
+      {
+        "command": "grep -o '<body>.*' .next/server/app/index.html | sed 's/<script.*//' | head -c 2500; echo; git checkout tsconfig.json && rm -rf .next next-env.d.ts tsconfig.tsbuildinfo && git status --short",
+        "success": true
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 20,
+      "outputTokens": 7412,
+      "cacheReadTokens": 330573,
+      "cacheWriteTokens": 32559,
+      "totalTokens": 370564
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}
