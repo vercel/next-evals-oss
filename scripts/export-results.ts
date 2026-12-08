@@ -54,9 +54,12 @@ interface AgentResult {
   };
 }
 
+import { registeredAgentsMdPairs, registeredModelNames } from './models.ts';
+
 // variant → base experiment (same agent harness). Hoisted to module scope so
 // both cost pricing (per eval) and the docs-impact merge resolve the same base.
 const AGENTS_MD_PAIRS: Record<string, string> = {
+  ...registeredAgentsMdPairs(),
   "gpt-6.2-astra-high--agents-md": "gpt-6.2-astra-high",
   "gpt-6.2-sol-high--agents-md": "gpt-6.2-sol-high",
   "claude-fable-5.2-high--agents-md": "claude-fable-5.2-high",
@@ -170,6 +173,7 @@ interface ExportedData {
 const TIER_1 = new Set<string>(TIER_ONE_EXPERIMENTS);
 
 const MODEL_NAMES: Record<string, string> = {
+  ...registeredModelNames(),
   "gpt-6.2-astra-high": "GPT-6.2 Astra (high)",
   "gpt-6.2-astra-high--agents-md": "GPT-6.2 Astra (high) + AGENTS.md",
   "gpt-6.2-sol-high": "GPT-6.2 Sol (high)",
