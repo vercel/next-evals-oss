@@ -1,0 +1,106 @@
+{
+  "status": "failed",
+  "duration": 190.868,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "codex-cli 0.174.0"
+  },
+  "usage": {
+    "inputTokens": 131,
+    "outputTokens": 1909,
+    "cacheReadTokens": 117053,
+    "cacheWriteTokens": 20177,
+    "reasoningTokens": 290,
+    "totalTokens": 139270
+  },
+  "model": "openai/gpt-6.2-astra?reasoningEffort=high",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 3,
+    "toolCalls": {
+      "file_read": 0,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 10,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 10,
+    "webFetches": [],
+    "filesRead": [],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "/bin/bash -lc \"pwd && rg --files -g '\"'!node_modules'\"' -g '\"'!dist'\"' -g '\"'!coverage'\"' -g '\"'!*.lock'\"' -g '\"'!public/**/*.svg'\"' -g '\"'!*.tsbuildinfo'\"'\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git status --short --branch && ls -la'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"rg --files --hidden --no-ignore node_modules/next/dist/docs | rg '(\"'^|/)(after|page|server-and-client-components|linking-and-navigating|layout)'\"\\\\.'\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"cat node_modules/next/dist/docs/app/api-reference/functions/connection.md && sed -n '1,85p' node_modules/next/dist/docs/app/getting-started/server-and-client-components.md\""
+      },
+      {
+        "command": "/bin/bash -lc 'cat app/page.tsx app/layout.tsx next.config.ts package.json tsconfig.json AGENTS.md'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat node_modules/next/dist/docs/app/api-reference/functions/after.md'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git diff --check && git diff -- app/page.tsx'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'node --version && npm --version && cat .gitignore && ls -a __agent_eval__'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'verification_dir=$(mktemp -d)\ncp -r app package.json tsconfig.json next.config.ts \"$verification_dir\" &&\ncp -al node_modules \"$verification_dir/node_modules\" &&\ncd \"$verification_dir\" &&\npwd &&\nNEXT_TELEMETRY_DISABLED=1 npm run build'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"node --input-type=module <<'NODE'\nimport { createServer } from 'node:http'\nimport { spawn } from 'node:child_process'\nimport { once } from 'node:events'\nimport assert from 'node:assert/strict'\nimport { setTimeout as sleep } from 'node:timers/promises'\n\nconst events = []\nconst collector = createServer(async (req, res) => {\n  let body = ''\n  for await (const chunk of req) body += chunk\n  events.push({ method: req.method, body: JSON.parse(body), reply: res })\n})\ncollector.listen(0, '127.0.0.1')\nawait once(collector, 'listening')\nconst portFinder = createServer().listen(0, '127.0.0.1')\nawait once(portFinder, 'listening')\nconst port = String(portFinder.address().port)\nawait new Promise(resolve => portFinder.close(resolve))\nconst app = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '-H', '127.0.0.1', '-p', port], {\n  env: { ...process.env, ANALYTICS_ENDPOINT: 'http://127.0.0.1:' + collector.address().port }\n})\nlet output = ''\napp.stdout.on('data', chunk => { output += chunk })\napp.stderr.on('data', chunk => { output += chunk })\nasync function until(condition) {\n  for (let attempts = 0; attempts < 300; attempts++) {\n    if (condition()) return\n    await sleep(20)\n  }\n  throw new Error('Timed out. App output: ' + output)\n}\ntry {\n  await until(() => /Ready in|ready in/.test(output))\n  for (const status of [204, 503]) {\n    const expectedCount = events.length + 1\n    const res = await fetch('http://127.0.0.1:' + port, { signal: AbortSignal.timeout(5000) })\n    assert.equal(res.status, 200)\n    assert.match(await res.text(), /<h1>Welcome<\\\\/h1>/)\n    await until(() => events.length === expectedCount)\n    const event = events.at(-1)\n    assert.equal(event.method, 'POST')\n    assert.deepEqual(event.body, { event: 'page_view', path: '/' })\n    event.reply.writeHead(status).end()\n  }\n  await until(() => output.includes('Page view logging failed with HTTP status 503'))\n  assert.equal(events.length, 2)\n  console.log('Two welcome responses completed while the collector held its replies. Received one page_view per request and observed the analytics 503 in the server log.')\n} finally {\n  for (const event of events) event.reply.end()\n  app.kill()\n  collector.closeAllConnections()\n  collector.close()\n}\nNODE\"",
+        "success": true,
+        "exitCode": 0
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 131,
+      "outputTokens": 1909,
+      "cacheReadTokens": 117053,
+      "cacheWriteTokens": 20177,
+      "reasoningTokens": 290,
+      "totalTokens": 139270
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}

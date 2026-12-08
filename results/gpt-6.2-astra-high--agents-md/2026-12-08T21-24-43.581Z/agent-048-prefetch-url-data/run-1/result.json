@@ -1,0 +1,163 @@
+{
+  "status": "passed",
+  "duration": 311.61,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "codex-cli 0.174.0"
+  },
+  "usage": {
+    "inputTokens": 941,
+    "outputTokens": 3550,
+    "cacheReadTokens": 716058,
+    "cacheWriteTokens": 41449,
+    "reasoningTokens": 134,
+    "totalTokens": 761998
+  },
+  "model": "openai/gpt-6.2-astra?reasoningEffort=high",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 3,
+    "toolCalls": {
+      "file_read": 0,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 23,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 23,
+    "webFetches": [],
+    "filesRead": [],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "/bin/bash -lc 'git status --short --branch && ls -a'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"rg --files --hidden --no-ignore node_modules/next/dist/docs | rg 'prefetch|caching|cache-components|search-params|link\\\\.md|use-router|loading|page\\\\.md'\""
+      },
+      {
+        "command": "/bin/bash -lc \"pwd && rg --files -g '\"'!node_modules'\"' -g '\"'!dist'\"' -g '\"'!build'\"' -g '\"'!coverage'\"' -g '\"'!*.lock'\"'\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat node_modules/next/dist/docs/app/api-reference/functions/prefetch.md node_modules/next/dist/docs/app/guides/optimizing-prefetching.md'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat AGENTS.md app/catalog/page.tsx app/page.tsx lib/data.ts app/layout.tsx next.config.ts package.json tsconfig.json'"
+      },
+      {
+        "command": "/bin/bash -lc 'cat node_modules/next/dist/docs/app/guides/adopting-partial-prefetching.md node_modules/next/dist/docs/app/api-reference/file-conventions/route-segment-config/prefetch.md'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'head -100 node_modules/next/dist/docs/app/guides/optimizing-prefetching.md && cat node_modules/next/dist/docs/app/api-reference/config/next-config-js/partialPrefetching.md'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"node -v && node -p \\\"require('next/package.json').version\\\" && ls /tmp && ls -a /opt && ls node_modules | rg 'playwright|puppeteer|chrom|\"'^next$'\"' && rg --files --hidden /workspace/app /workspace/lib | sort\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'npm run build'"
+      },
+      {
+        "command": "/bin/bash -lc \"which chromium chromium-browser google-chrome firefox || true\nls -a ~/.cache\nnpm list -g --depth=0\nrg --files --hidden --no-ignore /usr/lib /opt ~/.cache | rg '/(chrome(-headless-shell)?|chromium|firefox|playwright/package.json)\"'$'\"' | head -30\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'check_dir=$(mktemp -d /tmp/catalog-check.XXXXXX) && echo \"$check_dir\" && npm install --prefix \"$check_dir\" --no-audit --no-fund --fetch-retries=1 --fetch-timeout=20000 playwright-core @sparticuz/chromium'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git diff -- tsconfig.json && git status --short && npm config get registry'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'npm run start -- --hostname 127.0.0.1 --port 3817'"
+      },
+      {
+        "command": "/bin/bash -lc \"node --input-type=module <<'JS'\nimport assert from 'node:assert/strict'\nimport chromium from '@sparticuz/chromium'\nimport { chromium as playwright } from 'playwright-core'\n\nconst browser = await playwright.launch({ executablePath: await chromium.executablePath(), args: chromium.args })\ntry {\n  for (const [category, heading, products] of [\n    ['featured', 'Featured products', ['Desk Lamp', 'Wool Blanket']],\n    ['sale', 'Products on sale', ['Canvas Tote', 'Travel Mug']],\n  ]) {\n    const context = await browser.newContext()\n    const page = await context.newPage()\n    const path = '/catalog?category=' + category\n    const prefetch = page.waitForResponse(async response => {\n      const url = new URL(response.url())\n      if (url.pathname \"'!== '\"'/catalog' || url.searchParams.get('category') \"'!== category) return false\n      const body = await response.text()\n      return response.ok() && body.includes(heading) && products.every(product => body.includes(product))\n    }, { timeout: 12000 })\n    await page.goto('\"'http://127.0.0.1:3817/')\n    await prefetch\n    await page.waitForLoadState('networkidle')\n    await page.evaluate(() => {\n      window.sawFallback = false\n      new MutationObserver(records => {\n        for (const record of records) {\n          for (const node of record.addedNodes) {\n            if (node.textContent.includes('Loading category...')) window.sawFallback = true\n          }\n        }\n      }).observe(document.body, { childList: true, subtree: true })\n    })\n    await context.setOffline(true)\n    await page.getByRole('link', { name: heading }).click()\n    await page.waitForURL(url => url.pathname + url.search === path, { timeout: 3000 })\n    await page.getByRole('heading', { name: heading }).waitFor({ timeout: 3000 })\n    assert.deepEqual(await page.getByRole('listitem').allTextContents(), products)\n    assert.equal(await page.evaluate(() => window.sawFallback), false)\n    console.log(path, 'rendered its heading and products offline without the fallback')\n    await context.close()\n  }\n} finally {\n  await browser.close()\n}\nJS\"",
+        "success": false,
+        "exitCode": 1
+      },
+      {
+        "command": "/bin/bash -lc \"cat .gitignore && rg -n 'al2023|LD_LIBRARY_PATH' /tmp/catalog-check.WBdCY9/node_modules/@sparticuz/chromium/build\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"ls /tmp/catalog-check.WBdCY9/node_modules/@sparticuz/chromium/bin && ldd /tmp/chromium | rg 'not found' && cat /etc/os-release\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"mkdir -p browser-libs && node -e \\\"process.stdout.write(require('node:zlib').brotliDecompressSync(require('node:fs').readFileSync('node_modules/@sparticuz/chromium/bin/al2023.tar.br')))\\\" | tar -xf - -C browser-libs\nls browser-libs/lib\ncat > verify.mjs <<'JS'\nimport assert from 'node:assert/strict'\nimport chromium from '@sparticuz/chromium'\nimport { chromium as playwright } from 'playwright-core'\n\nconst browser = await playwright.launch({ executablePath: await chromium.executablePath(), args: chromium.args })\ntry {\n  for (const [category, heading, products] of [\n    ['featured', 'Featured products', ['Desk Lamp', 'Wool Blanket']],\n    ['sale', 'Products on sale', ['Canvas Tote', 'Travel Mug']],\n  ]) {\n    const context = await browser.newContext()\n    const page = await context.newPage()\n    const path = '/catalog?category=' + category\n    const prefetch = page.waitForResponse(async response => {\n      const url = new URL(response.url())\n      if (url.pathname \"'!== '\"'/catalog' || url.searchParams.get('category') \"'!== category) return false\n      const body = await response.text()\n      return response.ok() && body.includes(heading) && products.every(product => body.includes(product))\n    }, { timeout: 12000 })\n    await page.goto('\"'http://127.0.0.1:3817/')\n    await prefetch\n    await page.waitForLoadState('networkidle')\n    await page.evaluate(() => {\n      window.sawFallback = false\n      new MutationObserver(records => {\n        for (const record of records) {\n          for (const node of record.addedNodes) {\n            if (node.textContent.includes('Loading category...')) window.sawFallback = true\n          }\n        }\n      }).observe(document.body, { childList: true, subtree: true })\n    })\n    await context.setOffline(true)\n    await page.getByRole('link', { name: heading }).click()\n    await page.waitForURL(url => url.pathname + url.search === path, { timeout: 3000 })\n    await page.getByRole('heading', { name: heading }).waitFor({ timeout: 3000 })\n    assert.deepEqual(await page.getByRole('listitem').allTextContents(), products)\n    assert.equal(await page.evaluate(() => window.sawFallback), false)\n    console.log(path, 'rendered its heading and products offline without the fallback')\n    await context.close()\n  }\n} finally {\n  await browser.close()\n}\nJS\nLD_LIBRARY_PATH=\\\"\"'$PWD/browser-libs/lib\" node verify.mjs'"
+      },
+      {
+        "command": "/bin/bash -lc 'LD_LIBRARY_PATH=\"$PWD/browser-libs/lib\" node --input-type=module <<'\"'JS'\nimport chromium from '@sparticuz/chromium'\nimport { chromium as playwright } from 'playwright-core'\nconst browser = await playwright.launch({ executablePath: await chromium.executablePath(), args: chromium.args })\nconst page = await browser.newPage()\npage.on('response', async r => {\n  console.log(r.status(), r.url())\n  if (r.url().includes('/catalog')) console.log((await r.text()).slice(-1400))\n})\npage.on('pageerror', e => console.log('pageerror', e))\npage.on('console', msg => console.log(msg.type(), msg.text().slice(0,500)))\nawait page.goto('http://127.0.0.1:3817/')\nawait page.waitForTimeout(5000)\nawait browser.close()\nJS\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'sed -i \"/await prefetch$/a'\"\\\\    console.log('prefetch ready', category)\\\" verify.mjs\nDEBUG=pw:api LD_LIBRARY_PATH=\\\"\"'$PWD/browser-libs/lib\" node verify.mjs'",
+        "success": false,
+        "exitCode": 1
+      },
+      {
+        "command": "/bin/bash -lc \"ls -R /tmp/fonts && rg -n 'FONTCONFIG|fonts' node_modules/@sparticuz/chromium/build/helper.js node_modules/@sparticuz/chromium/build/index.js && ls /etc/fonts\"",
+        "success": false,
+        "exitCode": 2
+      },
+      {
+        "command": "/bin/bash -lc 'FONTCONFIG_PATH=/tmp/fonts LD_LIBRARY_PATH=\"$PWD/browser-libs/lib\" node verify.mjs'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"ps -eo pid,ppid,command | rg 'next start|next-server|verify.mjs'\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'kill -TERM 436 && git restore -- tsconfig.json && mv .next next-env.d.ts /tmp/catalog-check.WBdCY9/ && git diff --check && git diff -- app/page.tsx lib/data.ts next.config.ts && git status --short'",
+        "success": true,
+        "exitCode": 0
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 941,
+      "outputTokens": 3550,
+      "cacheReadTokens": 716058,
+      "cacheWriteTokens": 41449,
+      "reasoningTokens": 134,
+      "totalTokens": 761998
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}

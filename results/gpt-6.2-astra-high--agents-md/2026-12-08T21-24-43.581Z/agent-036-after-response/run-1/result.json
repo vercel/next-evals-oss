@@ -1,0 +1,123 @@
+{
+  "status": "failed",
+  "duration": 214.023,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "codex-cli 0.174.0"
+  },
+  "usage": {
+    "inputTokens": 143,
+    "outputTokens": 2517,
+    "cacheReadTokens": 200999,
+    "cacheWriteTokens": 21425,
+    "reasoningTokens": 338,
+    "totalTokens": 225084
+  },
+  "model": "openai/gpt-6.2-astra?reasoningEffort=high",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 3,
+    "toolCalls": {
+      "file_read": 0,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 13,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 13,
+    "webFetches": [],
+    "filesRead": [],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "/bin/bash -lc \"pwd && rg --files --hidden -g '\"'!node_modules'\"' -g '\"'!.git'\"' -g '\"'!.next'\"'\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"rg --files --no-ignore node_modules/next/dist/docs | rg '(/after\\\\.|server-components|server-and-client|/page\\\\.|connection\\\\.md|/testing/)'\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git status --short --branch && ls -la'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat AGENTS.md app/page.tsx app/layout.tsx next.config.ts package.json'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat node_modules/next/dist/docs/app/api-reference/functions/{after,connection}.md'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"sed -n '1,100p' node_modules/next/dist/docs/app/getting-started/server-and-client-components.md && cat tsconfig.json .gitignore\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git diff --check && git diff -- app/page.tsx'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'node -v && npm -v && du -sh node_modules && df -h /tmp /workspace'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'mktemp -d /tmp/welcome-page.XXXXXXXX'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"cp -r app package.json package-lock.json tsconfig.json next.config.ts '/tmp/welcome-page.nazVXjhl' && cp -al node_modules '/tmp/welcome-page.nazVXjhl/node_modules' && cd '/tmp/welcome-page.nazVXjhl' && NEXT_TELEMETRY_DISABLED=1 npm run build\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"python - <<'PY'\nfrom http.server import BaseHTTPRequestHandler, ThreadingHTTPServer\nfrom threading import Event, Thread\nfrom queue import Queue\nfrom urllib.request import urlopen\nimport json, os, socket, subprocess, time\n\nrelease = Event()\nevents = Queue()\nclass Analytics(BaseHTTPRequestHandler):\n    def do_POST(self):\n        events.put((self.path, self.headers['Content-Type'], json.loads(self.rfile.read(int(self.headers['Content-Length'])))))\n        release.wait(timeout=30)\n        self.send_response(204)\n        self.end_headers()\n    def log_message(self, *args):\n        pass\n\ncollector = ThreadingHTTPServer(('127.0.0.1', 0), Analytics)\nThread(target=collector.serve_forever, daemon=True).start()\nwith socket.socket() as sock:\n    sock.bind(('127.0.0.1', 0))\n    port = sock.getsockname()[1]\nenv = dict(os.environ, ANALYTICS_ENDPOINT=f'http://127.0.0.1:{collector.server_port}/events', NEXT_TELEMETRY_DISABLED='1')\nserver = subprocess.Popen(['node', 'node_modules/next/dist/bin/next', 'start', '-H', '127.0.0.1', '-p', str(port)], env=env)\ntry:\n    for _ in range(100):\n        try:\n            with socket.create_connection(('127.0.0.1', port), .2):\n                break\n        except OSError:\n            time.sleep(.1)\n    for _ in range(2):\n        with urlopen(f'http://127.0.0.1:{port}/', timeout=5) as response:\n            assert response.status == 200 and b'<h1>Welcome</h1>' in response.read()\n        assert events.get(timeout=5) == ('/events', 'application/json', {'event':'page_view','path':'/'})\n    print('Both welcome responses completed and both page_view events arrived while analytics responses were held open.')\nfinally:\n    release.set()\n    server.terminate()\n    server.wait(timeout=10)\n    collector.shutdown()\nPY\"",
+        "success": false,
+        "exitCode": 127
+      },
+      {
+        "command": "/bin/bash -lc \"node --input-type=module <<'NODE'\nimport { createServer } from 'node:http'\nimport { once } from 'node:events'\nimport { spawn } from 'node:child_process'\nimport { setTimeout as delay } from 'node:timers/promises'\nimport assert from 'node:assert/strict'\n\nconst events = []\nconst pending = []\nconst analytics = createServer(async (req, res) => {\n  let body = ''\n  for await (const chunk of req) body += chunk\n  pending.push(res)\n  events.push([req.method, req.url, req.headers['content-type'], JSON.parse(body)])\n})\nanalytics.listen(0, '127.0.0.1')\nawait once(analytics, 'listening')\nconst app = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '-H', '127.0.0.1', '-p', '0'], {\n  env: { ...process.env, ANALYTICS_ENDPOINT: 'http://127.0.0.1:' + analytics.address().port + '/events' },\n  stdio: ['ignore', 'pipe', 'inherit'],\n})\ntry {\n  let startup = ''\n  const timer = setTimeout(() => app.kill(), 15000)\n  try {\n    for await (const chunk of app.stdout.iterator({destroyOnReturn: false})) {\n      startup += chunk\n      if (startup.includes('Ready')) break\n    }\n  } finally {\n    clearTimeout(timer)\n  }\n  const url = startup.match(/http:\\\\/\\\\/127\\\\.0\\\\.0\\\\.1:\\\\d+/)?.[0] ?? startup.match(/http:\\\\/\\\\/localhost:\\\\d+/)?.[0]\n  assert.ok(url, startup)\n  for (let visit = 1; visit <= 2; visit++) {\n    const page = await fetch(url, { signal: AbortSignal.timeout(5000) })\n    assert.equal(page.status, 200)\n    assert.match(await page.text(), /<h1>Welcome<\\\\/h1>/)\n    for (let i = 0; events.length < visit && i < 50; i++) await delay(100)\n    assert.equal(events.length, visit)\n    assert.deepEqual(events[visit - 1], ['POST', '/events', 'application/json', {event: 'page_view', path: '/'}])\n    assert.ok(pending.every(res => \"'!res.writableEnded))\n  }\n  console.log('\"'Both welcome page responses completed and both page_view events arrived while analytics responses were held open.')\n} finally {\n  for (const res of pending) res.writeHead(204).end()\n  analytics.close()\n  app.kill()\n}\nNODE\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"rmdir --ignore-fail-on-non-empty '/tmp/welcome-page.nazVXjhl' && git diff --check && git status --short\"",
+        "success": true,
+        "exitCode": 0
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 143,
+      "outputTokens": 2517,
+      "cacheReadTokens": 200999,
+      "cacheWriteTokens": 21425,
+      "reasoningTokens": 338,
+      "totalTokens": 225084
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}

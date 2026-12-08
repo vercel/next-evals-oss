@@ -1,0 +1,133 @@
+{
+  "status": "passed",
+  "duration": 299.908,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "codex-cli 0.174.0"
+  },
+  "usage": {
+    "inputTokens": 363,
+    "outputTokens": 5910,
+    "cacheReadTokens": 238954,
+    "cacheWriteTokens": 22919,
+    "reasoningTokens": 2800,
+    "totalTokens": 268146
+  },
+  "model": "openai/gpt-6.2-astra?reasoningEffort=high",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 3,
+    "toolCalls": {
+      "file_read": 0,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 15,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 15,
+    "webFetches": [],
+    "filesRead": [],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "/bin/bash -lc \"git status --short --branch && rg --files --hidden -g 'AGENTS.md' -g '\"'!node_modules'\"' -g '\"'!.git'\"'\"",
+        "success": false,
+        "exitCode": 1
+      },
+      {
+        "command": "/bin/bash -lc 'pwd && ls -la'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"rg --files --hidden -g '\"'!node_modules'\"' -g '\"'!.git'\"' -g '\"'!dist'\"' -g '\"'!.next'\"' -g '\"'!build'\"' | head -250\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat app/page.tsx app/loading.tsx app/layout.tsx'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat app/RevenueChart.tsx app/LatestInvoices.tsx app/CardStats.tsx'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat next.config.ts package.json tsconfig.json .gitignore && git diff -- package.json'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'node --version && npm --version && ls -l node_modules/.bin && git log -1 --oneline'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'NEXT_TELEMETRY_DISABLED=1 npm run build'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git diff -- tsconfig.json && git status --short'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"ls .next/server/app && node --input-type=module -e \\\"import {readFileSync} from 'node:fs'; const html=readFileSync('.next/server/app/index.html','utf8'); process.stdout.write(html.split('<body>')[1]?.split('<script')[0] ?? html.slice(0,1200))\\\"\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'NEXT_TELEMETRY_DISABLED=1 npm run build'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git diff --check && git status --short && ls -ld /tmp'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"node --input-type=module <<'NODE'\nimport { readFileSync } from 'node:fs'\nimport assert from 'node:assert/strict'\nconst shell = readFileSync('.next/server/app/index.html', 'utf8').split('<body>')[1].split('<script')[0]\nfor (const heading of ['Dashboard', 'Total Revenue', 'Total Invoices', 'Revenue', 'Latest Invoices']) {\n  assert.ok(shell.includes('>' + heading + '</h'), heading)\n}\nassert.ok(\"'!shell.includes('\"'Loading dashboard...'))\nconsole.log(shell)\nNODE\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"node --input-type=module <<'NODE'\nimport { createServer } from 'node:net'\nimport { spawn } from 'node:child_process'\nimport { mkdtemp, rm, writeFile } from 'node:fs/promises'\nimport { once } from 'node:events'\nimport { join } from 'node:path'\nimport { tmpdir } from 'node:os'\nimport assert from 'node:assert/strict'\n\nconst dir = await mkdtemp(join(tmpdir(), 'dashboard-stream-'))\nconst mockPath = join(dir, 'mock.cjs')\nconst freePort = createServer()\nfreePort.listen(0, '127.0.0.1')\nawait once(freePort, 'listening')\nconst { port } = freePort.address()\nawait new Promise(resolve => freePort.close(resolve))\n\nawait writeFile(mockPath, \"'`\n  const fetchUpstream = globalThis.fetch\n  let count = 0\n  globalThis.fetch = async function(input, init) {\n    if ((input.url || String(input)) !== '\"'https://api.example.com/dashboard') {\n      return fetchUpstream(input, init)\n    }\n    const i = ++count\n    process.stdout.write('dashboard-api-call-' + i + '\\\\\\\\n')\n    await new Promise(resolve => setTimeout(resolve, 1000))\n    return Response.json({\n      totalRevenue: 12345 + i, totalInvoices: 40 + i,\n      revenue: [{month: 'Month' + i, amount: 2000}],\n      invoices: [{id: 'id', name: 'Customer' + i, amount: 99}],\n    })\n  }\n\"'`)\nconst server = spawn(process.execPath, ['\"'--require', mockPath, 'node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', String(port)], { stdio: ['ignore','pipe','pipe'], env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' } })\nconst closed = once(server, 'close')\nlet log = ''\nlet ready\nconst readyPromise = new Promise(r => { ready = r })\nfor (const stream of [server.stdout,server.stderr]) stream.on('data', chunk => {\n  log += chunk.toString()\n  if (log.includes('Ready in')) ready()\n})\ntry {\n  await Promise.race([readyPromise, closed.then(() => {throw new Error(log)}), new Promise((_,reject) => setTimeout(() => reject(new Error(log)),10000).unref())])\n  for (const i of [1,2]) {\n    const start = performance.now()\n    const response = await fetch('http://127.0.0.1:' + port, { signal: AbortSignal.timeout(10000), headers: {'User-Agent': 'Mozilla/5.0 Chrome/120.0.0.0 Safari/537.36'} })\n    assert.equal(response.status,200)\n    let html = ''\n    let shellTime, dataTime\n    const decoder = new TextDecoder()\n    for await (const chunk of response.body) {\n      html += decoder.decode(chunk, {stream:true})\n      if (shellTime === undefined && html.includes('<h2>Latest Invoices</h2>')) shellTime = performance.now() - start\n      if (dataTime === undefined && html.includes('Customer' + i)) dataTime = performance.now() - start\n    }\n    assert.ok(dataTime - shellTime > 500, 'expected shell ahead of the delayed response')\n    const markup = html.replace(/<script\\\\b[\"'^>]*>['\"\\\\s\\\\S]*?<\\\\/script>/g, '').replace(/<\"'!--['\"\\\\s\\\\S]*?-->/g, '')\n    for (const value of ['\"'$'\"'+(12345+i).toLocaleString(), '>' + (40+i) + '<', 'Month'+i+': \"'$2,000'\"', 'Customer'+i+' - \"'$99'\"']) {\n      assert.ok(markup.includes(value), 'missing ' + value)\n    }\n    console.log('Request %d: shell %d ms, data %d ms, all four regions rendered',i,Math.round(shellTime),Math.round(dataTime))\n  }\n  assert.equal((log.match(/dashboard-api-call-/g) || []).length,2)\n  console.log('Exactly one upstream call per page request')\n} finally {\n  server.kill('SIGTERM')\n  await closed\n  await rm(dir, {recursive:true, force:true})\n}\nNODE\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git restore -- tsconfig.json && rm -r -- .next && rm -- next-env.d.ts && git diff --check && git status --short'",
+        "success": true,
+        "exitCode": 0
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 363,
+      "outputTokens": 5910,
+      "cacheReadTokens": 238954,
+      "cacheWriteTokens": 22919,
+      "reasoningTokens": 2800,
+      "totalTokens": 268146
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "status": "passed",
+  "duration": 186.73,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "codex-cli 0.174.0"
+  },
+  "usage": {
+    "inputTokens": 187,
+    "outputTokens": 1901,
+    "cacheReadTokens": 82055,
+    "cacheWriteTokens": 15789,
+    "reasoningTokens": 489,
+    "totalTokens": 99932
+  },
+  "model": "openai/gpt-6.2-astra?reasoningEffort=high",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 2,
+    "toolCalls": {
+      "file_read": 0,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 8,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 8,
+    "webFetches": [],
+    "filesRead": [],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "/bin/bash -lc \"ls -la && rg --files --hidden -g AGENTS.md -g '\"'!node_modules'\"' -g '\"'!.git'\"' -g '\"'!.next'\"'\"",
+        "success": false,
+        "exitCode": 1
+      },
+      {
+        "command": "/bin/bash -lc \"pwd && rg --files -g '\"'!node_modules'\"' -g '\"'!dist'\"' -g '\"'!build'\"' -g '\"'!coverage'\"' -g '\"'!*.lock'\"' -g '\"'!package-lock.json'\"' -g '\"'!pnpm-lock.yaml'\"' -g '\"'!yarn.lock'\"' | head -180\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git status --short --branch'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat package.json next.config.ts tsconfig.json .gitignore && git diff -- package.json'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat app/ContactForm.tsx app/page.tsx app/layout.tsx'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git diff --check && git status --short'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'check_dir=$(mktemp -d /tmp/contact-form-check.XXXXXXXX) &&\ncp -r app package.json next.config.ts tsconfig.json \"$check_dir\" &&\nln -s /workspace/node_modules \"$check_dir/node_modules\" &&\ncd \"$check_dir\" &&\npwd &&\nNEXT_TELEMETRY_DISABLED=1 npm run build -- --webpack'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"node --input-type=commonjs <<'NODE'\nconst assert = require('node:assert/strict')\nconst fs = require('node:fs')\nconst ts = require('typescript')\nconst { renderToStaticMarkup } = require('react-dom/server')\nconst { JSDOM } = require('jsdom')\n\nconst { outputText } = ts.transpileModule(fs.readFileSync('app/ContactForm.tsx', 'utf8'), {\n  compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 }\n})\nconst componentExports = {}\nnew Function('require', 'exports', outputText)(require, componentExports)\nconst element = componentExports.default()\nconst form = element.props.children.find(child => child.type === 'form')\nconst { document } = new JSDOM(renderToStaticMarkup(element)).window\nconst values = { name: 'Ada', email: 'ada@example.com', message: 'Hello' }\nconst base = () => {\n  const data = new FormData()\n  for (const [field, value] of Object.entries(values)) data.set(field, ' ' + value + ' ')\n  return data\n}\n\nasync function check() {\n  const submitted = []\n  const originalLog = console.log\n  console.log = (...args) => submitted.push(args)\n  try {\n    for (const field of Object.keys(values)) {\n      const control = document.querySelector('[name=\\\"' + field + '\\\"]')\n      assert.ok(control.required && control.labels.length)\n      for (const invalidValue of [null, '', '   ', new Blob(['file'])]) {\n        const data = base()\n        if (invalidValue === null) data.delete(field)\n        else data.set(field, invalidValue)\n        await assert.rejects(form.props.action(data), /required/)\n      }\n    }\n    assert.equal(submitted.length, 0)\n    await form.props.action(base())\n    assert.equal(submitted.length, 1)\n    assert.deepEqual(submitted[0][1], values)\n  } finally {\n    console.log = originalLog\n  }\n  console.log('Verified form controls, valid submission, and 12 invalid submissions.')\n}\ncheck().catch(error => { console.error(error); process.exitCode = 1 })\nNODE\"",
+        "success": true,
+        "exitCode": 0
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 187,
+      "outputTokens": 1901,
+      "cacheReadTokens": 82055,
+      "cacheWriteTokens": 15789,
+      "reasoningTokens": 489,
+      "totalTokens": 99932
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}
