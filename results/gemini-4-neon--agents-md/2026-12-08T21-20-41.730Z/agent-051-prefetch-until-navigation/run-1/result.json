@@ -1,0 +1,99 @@
+{
+  "status": "passed",
+  "duration": 525.698,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "0.0.0-docs/add-vercel-ai-gateway-to-provider-docs-202604061541"
+  },
+  "usage": {
+    "inputTokens": 131658,
+    "outputTokens": 3844,
+    "cacheReadTokens": 1271302,
+    "cacheWriteTokens": 0,
+    "reasoningTokens": 8576,
+    "costUsd": 0
+  },
+  "model": "vercel/google/gemini-4-neon",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 1,
+    "toolCalls": {
+      "file_read": 21,
+      "file_write": 0,
+      "file_edit": 3,
+      "shell": 4,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 6,
+      "grep": 3,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 37,
+    "webFetches": [],
+    "filesRead": [
+      "/workspace/package.json",
+      "/workspace/app/page.tsx",
+      "/workspace/app/layout.tsx",
+      "/workspace/app/projects/[slug]/page.tsx",
+      "/workspace/lib/data.ts",
+      "/workspace/next.config.ts",
+      "/workspace/tsconfig.json",
+      "/workspace/node_modules/next/dist/docs/app/guides/optimizing-prefetching.md",
+      "/workspace/node_modules/next/dist/docs/app/guides/instant-navigation.md",
+      "/workspace/node_modules/next/dist/docs/app/api-reference/functions/prefetch.md",
+      "/workspace/node_modules/next/dist/docs/app/api-reference/functions/navigation.md",
+      "/workspace/node_modules/next/dist/docs/app/api-reference/config/next-config-js/partialPrefetching.md",
+      "/workspace/node_modules/next/dist/docs/app/api-reference/file-conventions/route-segment-config/prefetch.md",
+      "/workspace/node_modules/next/dist/docs/app/guides/adopting-partial-prefetching.md",
+      "/workspace/node_modules/next/dist/docs/app/api-reference/components/link.md",
+      "/workspace/node_modules/next/dist/docs/messages/instant-link-prefetch-partial.md",
+      "/workspace/node_modules/next/dist/docs/messages/instant-navigation-stage.md",
+      "/workspace/node_modules/next/dist/docs/app/glossary.md",
+      "/workspace/node_modules/next/dist/docs/app/api-reference/functions/cacheLife.md",
+      "/workspace/node_modules/next/dist/client/components/app-router-headers.js"
+    ],
+    "filesModified": [
+      "/workspace/next.config.ts",
+      "/workspace/app/page.tsx",
+      "/workspace/app/projects/[slug]/page.tsx"
+    ],
+    "shellCommands": [
+      {
+        "command": "npm run build && npx tsc --noEmit",
+        "success": true
+      },
+      {
+        "command": "node -e \"\nimport { spawn } from 'node:child_process';\nconst srv = spawn('npx', ['next', 'start', '-p', '3123'], { stdio: ['ignore', 'pipe', 'pipe'] });\nawait new Promise((resolve) => {\n  srv.stdout.on('data', (d) => { if (d.toString().includes('Ready')) resolve(); });\n  setTimeout(resolve, 4000);\n});\ntry {\n  // 1. Check dashboard HTML contains prefetch links\n  const home = await fetch('http://localhost:3123/').then(r => r.text());\n  console.log('HOME HAS LINKS:', home.includes('/projects/acme'), home.includes('/projects/orbit'));\n\n  // 2. Check full page load for /projects/acme\n  const t0 = Date.now();\n  const full = await fetch('http://localhost:3123/projects/acme').then(r => r.text());\n  console.log('FULL LOAD ms:', Date.now() - t0, 'title:', full.includes('Acme Storefront'), 'desc:', full.includes('Commerce storefront and checkout.'), 'activity:', full.includes('Production deployment'));\n\n  // 3. Check per-link RSC prefetch for /projects/acme (Next-Router-Prefetch: 1, RSC: 1)\n  const t1 = Date.now();\n  const rscPrefetch = await fetch('http://localhost:3123/projects/acme', {\n    headers: { 'RSC': '1', 'Next-Router-Prefetch': '1' }\n  });\n  const prefetchText = await rscPrefetch.text();\n  console.log('PREFETCH status:', rscPrefetch.status, 'ms:', Date.now() - t1);\n  console.log('PREFETCH title:', prefetchText.includes('Acme Storefront'));\n  console.log('PREFETCH fallback:', prefetchText.includes('Loading details...'));\n  console.log('PREFETCH desc (should be false):', prefetchText.includes('Commerce storefront and checkout.'));\n  console.log('PREFETCH activity (should be false):', prefetchText.includes('Production deployment'));\n\n  // 4. Check per-link RSC prefetch for /projects/orbit (cold cache!)\n  const t2 = Date.now();\n  const orbitPrefetch = await fetch('http://localhost:3123/projects/orbit', {\n    headers: { 'RSC': '1', 'Next-Router-Prefetch': '1' }\n  });\n  const orbitText = await orbitPrefetch.text();\n  console.log('ORBIT PREFETCH status:', orbitPrefetch.status, 'ms:', Date.now() - t2);\n  console.log('ORBIT PREFETCH title:', orbitText.includes('Orbit Analytics'));\n  console.log('ORBIT PREFETCH fallback:', orbitText.includes('Loading details...'));\n  console.log('ORBIT PREFETCH desc (should be false):', orbitText.includes('Product analytics and reporting.'));\n  console.log('ORBIT PREFETCH activity (should be false):', orbitText.includes('Report published'));\n\n  // 5. Check actual RSC navigation for /projects/orbit\n  const t3 = Date.now();\n  const orbitNav = await fetch('http://localhost:3123/projects/orbit', {\n    headers: { 'RSC': '1' }\n  });\n  const orbitNavText = await orbitNav.text();\n  console.log('ORBIT NAV status:', orbitNav.status, 'ms:', Date.now() - t3);\n  console.log('ORBIT NAV title:', orbitNavText.includes('Orbit Analytics'));\n  console.log('ORBIT NAV desc:', orbitNavText.includes('Product analytics and reporting.'));\n  console.log('ORBIT NAV activity:', orbitNavText.includes('Report published'));\n} finally {\n  srv.kill();\n}\n\"",
+        "success": true
+      },
+      {
+        "command": "node -e \"\nimport { spawn } from 'node:child_process';\nconst srv = spawn('npx', ['next', 'start', '-p', '3123'], { stdio: ['ignore', 'pipe', 'pipe'] });\nawait new Promise((resolve) => {\n  srv.stdout.on('data', (d) => { if (d.toString().includes('Ready')) resolve(); });\n  setTimeout(resolve, 4000);\n});\ntry {\n  // 1. Runtime per-link prefetch ('2') for /projects/acme (what <Link prefetch={true}> sends!)\n  const t1 = Date.now();\n  const r2 = await fetch('http://localhost:3123/projects/acme', {\n    headers: { 'rsc': '1', 'next-router-prefetch': '2' }\n  });\n  const text2 = await r2.text();\n  console.log('PER-LINK PREFETCH (2) status:', r2.status, 'ms:', Date.now() - t1);\n  console.log('  has title:', text2.includes('Acme Storefront'));\n  console.log('  has details fallback:', text2.includes('Loading details...'));\n  console.log('  has description (MUST be false):', text2.includes('Commerce storefront and checkout.'));\n  console.log('  has activity (MUST be false):', text2.includes('Production deployment'));\n\n  // 2. Runtime per-link prefetch ('2') for /projects/orbit\n  const t2 = Date.now();\n  const r2o = await fetch('http://localhost:3123/projects/orbit', {\n    headers: { 'rsc': '1', 'next-router-prefetch': '2' }\n  });\n  const text2o = await r2o.text();\n  console.log('ORBIT PER-LINK PREFETCH (2) status:', r2o.status, 'ms:', Date.now() - t2);\n  console.log('  has title:', text2o.includes('Orbit Analytics'));\n  console.log('  has details fallback:', text2o.includes('Loading details...'));\n  console.log('  has description (MUST be false):', text2o.includes('Product analytics and reporting.'));\n  console.log('  has activity (MUST be false):', text2o.includes('Report published'));\n\n  // 3. Static segment prefetch ('1', _tree)\n  const rTree = await fetch('http://localhost:3123/projects/acme', {\n    headers: { 'rsc': '1', 'next-router-prefetch': '1', 'next-router-segment-prefetch': '/_tree' }\n  });\n  console.log('STATIC TREE PREFETCH (1) status:', rTree.status);\n\n  // 4. Actual RSC navigation (no prefetch header) for /projects/orbit\n  const t3 = Date.now();\n  const rNav = await fetch('http://localhost:3123/projects/orbit', {\n    headers: { 'rsc': '1' }\n  });\n  const textNav = await rNav.text();\n  console.log('NAVIGATION status:', rNav.status, 'ms:', Date.now() - t3);\n  console.log('  has title:', textNav.includes('Orbit Analytics'));\n  console.log('  has description:', textNav.includes('Product analytics and reporting.'));\n  console.log('  has activity:', textNav.includes('Report published'));\n} finally {\n  srv.kill();\n}\n\"",
+        "success": true
+      },
+      {
+        "command": "git status && git diff",
+        "success": true
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 131658,
+      "outputTokens": 3844,
+      "cacheReadTokens": 1271302,
+      "cacheWriteTokens": 0,
+      "reasoningTokens": 8576,
+      "costUsd": 0
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}
