@@ -1,0 +1,72 @@
+{
+  "status": "passed",
+  "duration": 120.176,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "2.1.340 (Claude Code)"
+  },
+  "usage": {
+    "inputTokens": 10,
+    "outputTokens": 3285,
+    "cacheReadTokens": 102965,
+    "cacheWriteTokens": 5262,
+    "totalTokens": 111522
+  },
+  "model": "claude-fable-5.2",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 1,
+    "toolCalls": {
+      "file_read": 0,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 4,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 4,
+    "webFetches": [],
+    "filesRead": [],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "git diff package.json && cat package.json && git ls-files && ls node_modules/next/package.json 2>/dev/null && grep '\"version\"' node_modules/next/package.json; cat next.config.* 2>/dev/null",
+        "success": true
+      },
+      {
+        "command": "cat app/page.tsx app/layout.tsx; ls node_modules/next/dist/docs 2>/dev/null | head; f=$(find node_modules/next/dist/docs -name '*updateTag*' 2>/dev/null | head -1); echo \"$f\"; [ -n \"$f\" ] && cat \"$f\"; grep -n \"updateTag\\|revalidateTag\" node_modules/next/cache.d.ts",
+        "success": true
+      },
+      {
+        "command": "mkdir -p /workspace/lib && cd /workspace && cat > lib/posts.ts <<'EOF'\nimport { unstable_cache } from 'next/cache'\n\nexport type Post = {\n  id: string\n  title: string\n  content: string\n  createdAt: string\n}\n\n// Placeholder in-memory store. Swap these two functions' bodies for real\n// database calls; the caching and invalidation around them stay the same.\nconst store = globalThis as typeof globalThis & { __posts?: Post[] }\nconst posts = (store.__posts ??= [])\n\nexport async function insertPost(data: {\n  title: string\n  content: string\n}): Promise<Post> {\n  const post: Post = {\n    id: crypto.randomUUID(),\n    ...data,\n    createdAt: new Date().toISOString(),\n  }\n  posts.unshift(post)\n  return post\n}\n\n// Cached posts list, tagged \"posts\" so it can be invalidated on demand.\nexport const getPosts = unstable_cache(\n  async (): Promise<Post[]> => [...posts],\n  ['posts-list'],\n  { tags: ['posts'] }\n)\nEOF\ncat > app/actions.ts <<'EOF'\n'use server'\n\nimport { updateTag } from 'next/cache'\nimport { insertPost } from '@/lib/posts'\n\nexport async function createPost(formData: FormData): Promise<void> {\n  const title = String(formData.get('title') ?? '').trim()\n  const content = String(formData.get('content') ?? '').trim()\n\n  if (!title) {\n    throw new Error('Title is required')\n  }\n\n  await insertPost({ title, content })\n\n  // Read-your-own-writes: immediately expire everything tagged \"posts\".\n  // Unlike revalidateTag('posts', 'max') (stale-while-revalidate), the next\n  // request blocks until fresh data is fetched, so stale content is never served.\n  updateTag('posts')\n}\nEOF\ncat > app/page.tsx <<'EOF'\nimport { createPost } from './actions'\nimport { getPosts } from '@/lib/posts'\n\nexport default async function Home() {\n  const posts = await getPosts()\n\n  return (\n    <main>\n      <h1>Posts</h1>\n\n      <form action={createPost}>\n        <input name=\"title\" placeholder=\"Title\" required />\n        <textarea name=\"content\" placeholder=\"Content\" />\n        <button type=\"submit\">Create post</button>\n      </form>\n\n      <ul>\n        {posts.map((post) => (\n          <li key={post.id}>\n            <h2>{post.title}</h2>\n            <p>{post.content}</p>\n          </li>\n        ))}\n      </ul>\n    </main>\n  )\n}\nEOF\ngrep -n '\"paths\"\\|\"@/\\*\"' -A2 tsconfig.json; npx next build 2>&1 | tail -25",
+        "success": true
+      },
+      {
+        "command": "git diff --stat tsconfig.json; (npx next start -p 3457 > /tmp/next.log 2>&1 &) ; sleep 4\nhtml=$(curl -s localhost:3457/); echo \"before: $(echo \"$html\" | grep -o '<li>' | wc -l) posts\"\nname=$(echo \"$html\" | grep -o 'name=\"\\$ACTION_ID_[a-f0-9]*\"' | head -1 | sed 's/name=\"//;s/\"//'); echo \"field: $name\"\ncurl -s -o /dev/null -w \"action status: %{http_code}\\n\" -X POST localhost:3457/ --form-string \"$name=\" --form-string \"title=Hello\" --form-string \"content=World\"\nhtml=$(curl -s localhost:3457/); echo \"after (first load): $(echo \"$html\" | grep -o '<li>' | wc -l) posts\"; echo \"$html\" | grep -o '<h2>[^<]*</h2>'\npkill -f \"next start\" ; tail -5 /tmp/next.log",
+        "success": false
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 10,
+      "outputTokens": 3285,
+      "cacheReadTokens": 102965,
+      "cacheWriteTokens": 5262,
+      "totalTokens": 111522
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}

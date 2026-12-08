@@ -1,0 +1,118 @@
+{
+  "status": "passed",
+  "duration": 185.687,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "2.1.340 (Claude Code)"
+  },
+  "usage": {
+    "inputTokens": 32,
+    "outputTokens": 5476,
+    "cacheReadTokens": 755142,
+    "cacheWriteTokens": 49820,
+    "totalTokens": 810470
+  },
+  "model": "claude-fable-5.2",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 2,
+    "toolCalls": {
+      "file_read": 1,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 15,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 16,
+    "webFetches": [],
+    "filesRead": [
+      "/home/vercel-sandbox/.claude/projects/-workspace/433de615-6788-41cc-800b-a19cfb621326/tool-results/bqg0aq8td.txt"
+    ],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "git diff && cat package.json && git ls-files && ls node_modules/next/dist/docs/ && cat next.config.* 2>/dev/null",
+        "success": true
+      },
+      {
+        "command": "for f in app/catalog/page.tsx app/layout.tsx app/page.tsx lib/data.ts tsconfig.json .gitignore; do echo \"=== $f\"; cat $f; done; ls app app/catalog; cat node_modules/next/package.json | grep '\"version\"'; cat node_modules/next/dist/docs/llms.txt | head -150",
+        "success": true
+      },
+      {
+        "command": "cd node_modules/next/dist/docs/app; cat guides/optimizing-prefetching.md api-reference/file-conventions/route-segment-config/prefetch.md guides/adopting-partial-prefetching.md",
+        "success": true
+      },
+      {
+        "command": "cd /workspace/node_modules/next/dist/docs/app; cat api-reference/config/next-config-js/partialPrefetching.md; ls /workspace; ls /workspace/.next 2>/dev/null | head",
+        "success": true
+      },
+      {
+        "command": "cd /workspace && python3 - <<'EOF'\nimport re,io\np='next.config.ts'; s=open(p).read()\ns=s.replace(\"  cacheComponents: true,\\n\",\"  cacheComponents: true,\\n  partialPrefetching: true,\\n\"); open(p,'w').write(s)\np='lib/data.ts'; s=open(p).read()\ns=s.replace(\"export async function getProducts(category: string) {\\n\",\"export async function getProducts(category: string) {\\n  'use cache'\\n\"); open(p,'w').write(s)\np='app/page.tsx'; s=open(p).read()\ns=s.replace(\"<Link href={`/catalog?category=${category.slug}`}>\",\"<Link href={`/catalog?category=${category.slug}`} prefetch={true}>\"); open(p,'w').write(s)\nEOF\ngit diff -- next.config.ts lib app; npx next build 2>&1 | tail -30",
+        "success": true
+      },
+      {
+        "command": "git status --short; ls node_modules/.bin | grep -i -E \"playwright|puppeteer\"; ls node_modules/@next 2>/dev/null; which chromium chromium-browser google-chrome 2>/dev/null; ls ~/.cache/ms-playwright 2>/dev/null",
+        "success": false
+      },
+      {
+        "command": "cat node_modules/next/dist/client/components/app-router-headers.js | grep -E \"const|=\" | head -50; grep -rn \"NEXT_ROUTER_PREFETCH_HEADER\\]\" node_modules/next/dist/client/components/segment-cache/cache.js | head -20",
+        "success": true
+      },
+      {
+        "command": "sed -n 1700,1800p node_modules/next/dist/client/components/segment-cache/cache.js",
+        "success": true
+      },
+      {
+        "command": "(npx next start -p 3457 > /tmp/next-start.log 2>&1 &) ; sleep 4\nTREE=$(node -e 'console.log(encodeURIComponent(JSON.stringify([\"\",{\"children\":[\"catalog\",{\"children\":[\"__PAGE__?{\\\"category\\\":\\\"sale\\\"}\",{}]}]},null,\"refetch\"])))')\nfor i in 1 2; do\necho \"--- runtime prefetch attempt $i\"\ncurl -s -o /tmp/pf.txt -w \"status=%{http_code} time=%{time_total}\\n\" -H \"rsc: 1\" -H \"next-router-prefetch: 2\" -H \"next-router-state-tree: $TREE\" \"http://localhost:3457/catalog?category=sale\"\ngrep -a -o -E \"Products on sale|Featured products|Canvas Tote|Travel Mug|Loading category\" /tmp/pf.txt | sort | uniq -c\ndone\necho \"--- shell (HTML of static prerender)\"; grep -o -E \"Products on sale|Featured products|Loading category\\.\\.\\.\" .next/server/app/catalog.html | sort | uniq -c\ncat /tmp/next-start.log",
+        "success": true
+      },
+      {
+        "command": "cat > /tmp/pf.cjs <<'EOF'\nconst { computeCacheBustingSearchParam } = require('/workspace/node_modules/next/dist/shared/lib/router/utils/cache-busting-search-param.js')\nasync function run(cat, kind) {\n  const tree = encodeURIComponent(JSON.stringify([\"\",{\"children\":[\"catalog\",{\"children\":[`__PAGE__?{\"category\":\"${cat}\"}`,{}]}]},null,\"refetch\"]))\n  const rsc = computeCacheBustingSearchParam(kind, undefined, tree, undefined)\n  const t = Date.now()\n  const res = await fetch(`http://localhost:3457/catalog?category=${cat}&_rsc=${rsc}`, { headers: { rsc: '1', 'next-router-prefetch': kind, 'next-router-state-tree': tree }, redirect: 'manual' })\n  const body = await res.text()\n  const found = ['Products on sale','Featured products','Canvas Tote','Travel Mug','Desk Lamp','Wool Blanket','Loading category'].filter(s => body.includes(s))\n  console.log(cat, 'kind', kind, res.status, Date.now() - t + 'ms', found)\n}\n;(async () => { for (const c of ['sale','featured','sale']) await run(c, '2') })()\nEOF\nnode /tmp/pf.cjs",
+        "success": true
+      },
+      {
+        "command": "cat node_modules/next/dist/shared/lib/router/utils/cache-busting-search-param.js | sed -n 1,60p; grep -rn \"computeCacheBustingSearchParam(\" node_modules/next/dist/client/components/router-reducer/set-cache-busting-search-param.js node_modules/next/dist/server/base-server.js | head",
+        "success": true
+      },
+      {
+        "command": "sed -i 's/const rsc = computeCacheBustingSearchParam/const rsc = await computeCacheBustingSearchParam/' /tmp/pf.cjs && node /tmp/pf.cjs",
+        "success": true
+      },
+      {
+        "command": "pkill -f \"next start\" ; pkill -f next-server; rm -rf .next /tmp/pf.cjs /tmp/pf.txt; git diff tsconfig.json; git status --short",
+        "success": false
+      },
+      {
+        "command": "cd /workspace; rm -rf .next /tmp/pf.cjs /tmp/pf.txt; git diff tsconfig.json; git status --short; pgrep -fa \"next\" | head",
+        "success": true
+      },
+      {
+        "command": "cd /workspace; git checkout -- tsconfig.json && rm -f next-env.d.ts; git status --short",
+        "success": true
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 32,
+      "outputTokens": 5476,
+      "cacheReadTokens": 755142,
+      "cacheWriteTokens": 49820,
+      "totalTokens": 810470
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}

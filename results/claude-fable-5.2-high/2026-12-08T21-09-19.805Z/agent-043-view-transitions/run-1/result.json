@@ -1,0 +1,114 @@
+{
+  "status": "passed",
+  "duration": 310.786,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "2.1.340 (Claude Code)"
+  },
+  "usage": {
+    "inputTokens": 32,
+    "outputTokens": 11870,
+    "cacheReadTokens": 614226,
+    "cacheWriteTokens": 39834,
+    "totalTokens": 665962
+  },
+  "model": "claude-fable-5.2",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 1,
+    "toolCalls": {
+      "file_read": 1,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 14,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 15,
+    "webFetches": [],
+    "filesRead": [
+      "/tmp/pw/mid.png"
+    ],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "git status --short && git diff && git ls-files && cat package.json && ls -la && ls node_modules 2>/dev/null | head -30",
+        "success": true
+      },
+      {
+        "command": "for f in app/*.tsx app/globals.css app/product/*/page.tsx lib/products.ts next.config.ts tsconfig.json .gitignore; do echo \"=== $f\"; cat \"$f\"; done; ls -la __agent_eval__; cat node_modules/next/package.json | grep '\"version\"'; cat node_modules/react/package.json | grep '\"version\"'",
+        "success": true
+      },
+      {
+        "command": "cd /workspace/node_modules/next; ls dist/docs 2>/dev/null | head; grep -rli \"viewtransition\" dist/docs 2>/dev/null | head -30; grep -n \"transitionTypes\" -r dist/client/link.d.ts dist/client/app-dir/link.d.ts dist/shared/lib/app-router-context.shared-runtime.d.ts 2>/dev/null | head -20",
+        "success": true
+      },
+      {
+        "command": "cd /workspace/node_modules/next; cat dist/docs/app/guides/view-transitions.md; grep -n -i -B3 -A12 \"viewtransition\" dist/docs/app/api-reference/config/next-config-js/viewTransition.md 2>/dev/null | head -60; ls dist/compiled | grep -i react; grep -rn \"ViewTransition\" /workspace/node_modules/@types/react/*.d.ts | head",
+        "success": true
+      },
+      {
+        "command": "cd /workspace/node_modules/next; grep -n -i \"viewTransition\" dist/server/config-shared.d.ts dist/server/config-shared.js | head; grep -n -i -B2 -A12 \"viewtransition\" dist/docs/app/guides/upgrading/version-16.md | head -50; grep -n \"export const ViewTransition\\|export function addTransitionType\\|ViewTransition:\" /workspace/node_modules/@types/react/index.d.ts /workspace/node_modules/@types/react/canary.d.ts /workspace/node_modules/@types/react/experimental.d.ts; grep '\"version\"' /workspace/node_modules/@types/react/package.json; sed -n 2020,2110p /workspace/node_modules/@types/react/index.d.ts; grep -n -B3 -A25 \"transitionTypes\" dist/docs/app/api-reference/components/link.md | head -80",
+        "success": true
+      },
+      {
+        "command": "cd /workspace && cat > app/ProductGrid.tsx <<'EOF'\nimport { ViewTransition } from 'react'\nimport Link from 'next/link'\nimport { products } from '@/lib/products'\n\nexport function ProductGrid() {\n  return (\n    <div className=\"product-grid\">\n      {products.map((product) => (\n        <Link\n          key={product.slug}\n          href={`/product/${product.slug}`}\n          className=\"product-card\"\n          transitionTypes={['nav-forward']}\n        >\n          {/* Shares its name with the hero on the detail page, so the\n              thumbnail morphs into the large image (and back). */}\n          <ViewTransition\n            name={`product-image-${product.slug}`}\n            share=\"morph\"\n            default=\"none\"\n          >\n            <div\n              className=\"product-image\"\n              style={{ backgroundColor: product.color }}\n            />\n          </ViewTransition>\n          <h2>{product.name}</h2>\n          <p>${product.price}</p>\n        </Link>\n      ))}\n    </div>\n  )\n}\nEOF\ncat > app/page.tsx <<'EOF'\nimport { Suspense, ViewTransition } from 'react'\nimport { ProductGrid } from './ProductGrid'\nimport { ProductGridSkeleton } from './ProductSkeleton'\n\nexport default function Home() {\n  return (\n    // Slides the whole page in the direction of the navigation. Lives in the\n    // page (not the layout) so enter/exit fire on every route change.\n    <ViewTransition\n      enter={{\n        'nav-forward': 'nav-forward',\n        'nav-back': 'nav-back',\n        default: 'none',\n      }}\n      exit={{\n        'nav-forward': 'nav-forward',\n        'nav-back': 'nav-back',\n        default: 'none',\n      }}\n      default=\"none\"\n    >\n      <main>\n        <h1>Products</h1>\n        <Suspense\n          fallback={\n            <ViewTransition exit=\"slide-down\" default=\"none\">\n              <ProductGridSkeleton />\n            </ViewTransition>\n          }\n        >\n          <ViewTransition enter=\"slide-up\" default=\"none\">\n            <ProductGrid />\n          </ViewTransition>\n        </Suspense>\n      </main>\n    </ViewTransition>\n  )\n}\nEOF\npython3 - <<'EOF'\np='app/product/[slug]/page.tsx'\ns=open(p).read()\ns=s.replace(\"import { Suspense } from 'react'\",\"import { Suspense, ViewTransition } from 'react'\")\nold=s[s.index(\"  return (\\n    <div>\\n      <Link href=\\\"/\\\"\"):]\nnew='''  return (\n    // Slides the whole page in the direction of the navigation. Lives in the\n    // page (not the layout) so enter/exit fire on every route change.\n    <ViewTransition\n      enter={{\n        'nav-forward': 'nav-forward',\n        'nav-back': 'nav-back',\n        default: 'none',\n      }}\n      exit={{\n        'nav-forward': 'nav-forward',\n        'nav-back': 'nav-back',\n        default: 'none',\n      }}\n      default=\"none\"\n    >\n      <div>\n        <Link href=\"/\" className=\"back-link\" transitionTypes={['nav-back']}>\n          ← Back to products\n        </Link>\n        <div className=\"product-detail\">\n          {/* Shares its name with the grid thumbnail, so the image morphs\n              between the two pages. Kept outside Suspense so it renders in\n              the same commit as the navigation, which the morph requires. */}\n          <ViewTransition\n            name={`product-image-${product.slug}`}\n            share=\"morph\"\n            default=\"none\"\n          >\n            <div\n              className=\"product-hero\"\n              style={{ backgroundColor: product.color }}\n            />\n          </ViewTransition>\n          <Suspense\n            fallback={\n              <ViewTransition exit=\"slide-down\" default=\"none\">\n                <DetailsSkeleton />\n              </ViewTransition>\n            }\n          >\n            <ViewTransition enter=\"slide-up\" default=\"none\">\n              <ProductDetails slug={slug} />\n            </ViewTransition>\n          </Suspense>\n        </div>\n      </div>\n    </ViewTransition>\n  )\n}\n'''\ns=s.replace(old,new)\nopen(p,'w').write(s)\nEOF\ncat >> app/globals.css <<'EOF'\n\n/* ---------- View transitions ---------- */\n\n:root {\n  --duration-exit: 150ms;\n  --duration-enter: 210ms;\n  --duration-move: 400ms;\n}\n\n/* Let clicks reach the live page while a transition is running. */\n::view-transition {\n  pointer-events: none;\n}\n\n/* Shared element: product thumbnail <-> detail hero. */\n::view-transition-group(.morph) {\n  animation-duration: var(--duration-move);\n  animation-timing-function: ease-in-out;\n  z-index: 1;\n}\n\n/* The two snapshots have different aspect ratios (4:3 and 1:1). Stretch both\n   to the morphing box instead of letting them letterbox while it resizes. */\n::view-transition-old(.morph),\n::view-transition-new(.morph) {\n  height: 100%;\n  border-radius: 12px;\n}\n\n/* Suspense reveals: the skeleton drops away, the content rises in. */\n::view-transition-old(.slide-down) {\n  animation:\n    var(--duration-exit) ease-out both fade reverse,\n    var(--duration-exit) ease-out both slide-y reverse;\n}\n\n::view-transition-new(.slide-up) {\n  animation:\n    var(--duration-enter) ease-in var(--duration-exit) both fade,\n    var(--duration-move) ease-in both slide-y;\n}\n\n/* Directional page slides: forward moves left, back moves right. */\n::view-transition-old(.nav-forward) {\n  --slide-offset: -60px;\n  animation:\n    var(--duration-exit) ease-in both fade reverse,\n    var(--duration-move) ease-in-out both slide-x reverse;\n}\n\n::view-transition-new(.nav-forward) {\n  --slide-offset: 60px;\n  animation:\n    var(--duration-enter) ease-out var(--duration-exit) both fade,\n    var(--duration-move) ease-in-out both slide-x;\n}\n\n::view-transition-old(.nav-back) {\n  --slide-offset: 60px;\n  animation:\n    var(--duration-exit) ease-in both fade reverse,\n    var(--duration-move) ease-in-out both slide-x reverse;\n}\n\n::view-transition-new(.nav-back) {\n  --slide-offset: -60px;\n  animation:\n    var(--duration-enter) ease-out var(--duration-exit) both fade,\n    var(--duration-move) ease-in-out both slide-x;\n}\n\n@keyframes fade {\n  from {\n    opacity: 0;\n  }\n  to {\n    opacity: 1;\n  }\n}\n\n@keyframes slide-x {\n  from {\n    translate: var(--slide-offset);\n  }\n  to {\n    translate: 0;\n  }\n}\n\n@keyframes slide-y {\n  from {\n    translate: 0 10px;\n  }\n  to {\n    translate: 0;\n  }\n}\n\n/* Reduced motion: content swaps instantly, and skeletons stop pulsing. */\n@media (prefers-reduced-motion: reduce) {\n  ::view-transition-group(*),\n  ::view-transition-old(*),\n  ::view-transition-new(*) {\n    animation-duration: 0s !important;\n    animation-delay: 0s !important;\n  }\n\n  .skeleton-image,\n  .skeleton-text {\n    animation: none;\n  }\n}\nEOF\nnpx tsc --noEmit 2>&1 | tail -20; git status --short",
+        "success": true
+      },
+      {
+        "command": "python3 - <<'EOF'\np='app/globals.css'\ns=open(p).read()\ns=s.replace('''::view-transition-new(.morph) {\n  height: 100%;\n  border-radius: 12px;\n}''','''::view-transition-new(.morph) {\n  height: 100%;\n}''')\nopen(p,'w').write(s)\nEOF\n(npx next build 2>&1 | tail -25); which chromium chromium-browser google-chrome 2>/dev/null; ls ~/.cache/ms-playwright 2>/dev/null; npx --no-install playwright --version 2>&1 | tail -1",
+        "success": true
+      },
+      {
+        "command": "(npx next start -p 3111 > /tmp/next.log 2>&1 &) ; sleep 4; curl -s localhost:3111/ | grep -o 'vt-name=\"[^\"]*\"\\|view-transition[a-z-]*[^;\"]*' | sort | uniq -c | head -20; echo ---; curl -s localhost:3111/product/cotton-hoodie | grep -o 'vt-[a-z]*=\"[^\"]*\"' | sort | uniq -c; echo ---; grep -o '::view-transition[^{]*' .next/static/**/*.css .next/static/*/*.css 2>/dev/null | sort -u | head -20; mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && (npm i playwright 2>&1 | tail -2) && (npx playwright install chromium 2>&1 | tail -3)",
+        "success": true
+      },
+      {
+        "command": "mkdir -p /tmp/pw && cat > /tmp/pw/check.mjs <<'EOF'\nimport { chromium } from 'playwright'\nconst browser = await chromium.launch()\nasync function run(label, reducedMotion) {\n  const ctx = await browser.newContext({ reducedMotion, viewport: { width: 1200, height: 800 } })\n  const page = await ctx.newPage()\n  page.on('pageerror', (e) => console.log('PAGEERROR', e.message))\n  page.on('console', (m) => { if (m.type() === 'error') console.log('CONSOLE', m.text()) })\n  await page.goto('http://localhost:3111/')\n  await page.waitForTimeout(800)\n  // Record every view-transition animation that starts.\n  const sample = () => page.evaluate(() =>\n    document.getAnimations().filter(a => a.effect?.pseudoElement?.startsWith('::view-transition')).map(a => {\n      const t = a.effect.getComputedTiming()\n      return `${a.effect.pseudoElement} ${a.animationName ?? ''} dur=${t.duration} delay=${t.delay}`\n    }))\n  async function collect(action, ms = 900) {\n    const seen = new Set()\n    await action()\n    const end = Date.now() + ms\n    while (Date.now() < end) { for (const s of await sample()) seen.add(s); await page.waitForTimeout(15) }\n    return [...seen].sort()\n  }\n  console.log(`\\n## ${label}: forward`)\n  console.log((await collect(() => page.click('a[href=\"/product/cotton-hoodie\"]'))).join('\\n') || '(none)')\n  console.log('url', page.url(), 'details:', await page.locator('.product-description').count())\n  console.log(`## ${label}: back`)\n  console.log((await collect(() => page.click('a.back-link'))).join('\\n') || '(none)')\n  console.log('url', page.url())\n  await ctx.close()\n}\nawait run('motion ok', 'no-preference')\nawait run('reduced motion', 'reduce')\nawait browser.close()\nEOF\ncd /tmp/pw && node check.mjs 2>&1 | head -80",
+        "success": true
+      },
+      {
+        "command": "id -u; which sudo apt-get dnf yum microdnf 2>/dev/null; cat /etc/os-release | head -3; sudo -n true 2>&1 | head -1",
+        "success": true
+      },
+      {
+        "command": "sudo -n dnf install -y -q nspr nss atk at-spi2-atk cups-libs libdrm libxkbcommon libXcomposite libXdamage libXfixes libXrandr mesa-libgbm pango cairo alsa-lib at-spi2-core libX11 libXext libxcb dbus-libs expat 2>&1 | tail -5; cd /tmp/pw && node check.mjs 2>&1 | head -60",
+        "success": true
+      },
+      {
+        "command": "cat > /tmp/pw/shot.mjs <<'EOF'\nimport { chromium } from 'playwright'\nconst browser = await chromium.launch()\nconst page = await browser.newPage({ viewport: { width: 1000, height: 700 } })\nawait page.goto('http://localhost:3111/')\nawait page.waitForTimeout(800)\nawait page.click('a[href=\"/product/leather-backpack\"]')\nawait page.waitForFunction(() => document.getAnimations().some(a => a.effect?.pseudoElement?.startsWith('::view-transition-group(product')))\n// Freeze the transition halfway so the screenshot is deterministic.\nawait page.evaluate(() => { for (const a of document.getAnimations()) if (a.effect?.pseudoElement?.startsWith('::view-transition')) { a.pause(); a.currentTime = 200 } })\nawait page.screenshot({ path: '/tmp/pw/mid.png' })\nawait browser.close()\nEOF\ncd /tmp/pw && node shot.mjs && echo ok",
+        "success": true
+      },
+      {
+        "command": "pkill -f \"next start\" ; sleep 1; git checkout tsconfig.json && rm -rf .next next-env.d.ts tsconfig.tsbuildinfo && git status --short",
+        "success": false
+      },
+      {
+        "command": "cd /workspace; git checkout tsconfig.json; rm -rf .next next-env.d.ts tsconfig.tsbuildinfo; git status --short",
+        "success": true
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 32,
+      "outputTokens": 11870,
+      "cacheReadTokens": 614226,
+      "cacheWriteTokens": 39834,
+      "totalTokens": 665962
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}
