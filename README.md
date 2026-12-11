@@ -5,7 +5,7 @@
 >
 > - **Latest results:** [nextjs.org/evals](https://nextjs.org/evals)
 > - **Methodology & background:** [How Next.js makes your apps safer, faster, and better with every release](https://nextjs.org/blog/how-nextjs-makes-your-apps-safer-faster-and-better-with-every-release)
-> - **Status of the new tasks:** Currently kept private to avoid eval contamination while we expand the suite and iterate on tasks and graders, with plans to open-source tasks over time.
+> - **Status of the new tasks:** We keep these full-app tasks private to avoid eval contamination while we expand the suite and iterate on tasks and graders.
 
 Agent evaluations for Next.js coding tasks, powered by [`@vercel/agent-eval`](https://www.npmjs.com/package/@vercel/agent-eval).
 
