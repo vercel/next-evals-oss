@@ -1,5 +1,12 @@
 # Next.js Evals
 
+> [!NOTE]
+> **Looking for the latest Next.js agent evals?** This repository powers the earlier `AGENTS.md` eval suite, now hosted at [nextjs.org/evals/agents-md](https://nextjs.org/evals/agents-md). Because frontier models saturated these smaller tasks at 100%, we built a harder full-application eval suite that grades coding agents on functionality, performance, and UX.
+>
+> - **Latest results:** [nextjs.org/evals](https://nextjs.org/evals)
+> - **Methodology & background:** [How Next.js makes your apps safer, faster, and better with every release](https://nextjs.org/blog/how-nextjs-makes-your-apps-safer-faster-and-better-with-every-release)
+> - **Status of the new tasks:** Currently kept private to avoid eval contamination while we expand the suite and iterate on tasks and graders, with plans to open-source tasks over time.
+
 Agent evaluations for Next.js coding tasks, powered by [`@vercel/agent-eval`](https://www.npmjs.com/package/@vercel/agent-eval).
 
 Each eval hands a coding agent a small Next.js app and a prompt, lets it work in an
