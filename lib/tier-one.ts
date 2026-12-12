@@ -15,6 +15,9 @@ export const TIER_ONE_EXPERIMENTS = [
   // GPT-6.2 Astra and Sol replace GPT-6 Astra and Sol (>2 months later);
   // Luna and 6.1 Terra remain current sibling profiles.
   'gpt-6.2-astra-high',
+  // GPT-6.3 Astra shipped four days after 6.2 (2026-12-12 vs 2026-12-08),
+  // inside the one-month carve-out, so both Astra versions stay tier 1.
+  'gpt-6.3-astra-high',
   'gpt-6-luna-high',
   'gpt-6.2-sol-high',
   'gpt-6.1-terra-high',
