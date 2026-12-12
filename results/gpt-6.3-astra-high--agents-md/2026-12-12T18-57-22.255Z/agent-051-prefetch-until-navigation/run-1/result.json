@@ -1,0 +1,119 @@
+{
+  "status": "passed",
+  "duration": 299.491,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "codex-cli 0.177.3"
+  },
+  "usage": {
+    "inputTokens": 141,
+    "outputTokens": 2128,
+    "cacheReadTokens": 277226,
+    "cacheWriteTokens": 27639,
+    "reasoningTokens": 110,
+    "totalTokens": 307134
+  },
+  "model": "openai/gpt-6.3-astra?reasoningEffort=high",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 3,
+    "toolCalls": {
+      "file_read": 0,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 13,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 13,
+    "webFetches": [],
+    "filesRead": [],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "/bin/bash -lc \"pwd && ls -la && git status --short && cat package.json && find node_modules/next/dist/docs -iname '*prefetch*' -o -iname '*link*' -o -iname '*loading*' && git ls-files | head -150\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat AGENTS.md app/layout.tsx app/page.tsx app/projects/*/page.tsx lib/data.ts next.config.ts tsconfig.json && cat node_modules/next/dist/docs/app/guides/adopting-partial-prefetching.md'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat node_modules/next/dist/docs/app/api-reference/functions/prefetch.md && cat node_modules/next/dist/docs/app/guides/optimizing-prefetching.md | tail -180 && node -v && which chromium || true && ls ~/.cache && cat .gitignore'",
+        "success": false,
+        "exitCode": 2
+      },
+      {
+        "command": "/bin/bash -lc 'cat .gitignore && head -80 node_modules/next/dist/docs/app/api-reference/functions/navigation.md && testdir=$(mktemp -d /tmp/project-nav.XXXXXX) && echo \"$testdir\" && npm install --prefix \"$testdir\" --no-audit --no-fund playwright-core @sparticuz/chromium'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'npm run build'"
+      },
+      {
+        "command": "/bin/bash -lc 'git diff -- app next.config.ts && git status --short'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"cd /tmp/project-nav.3IbhrX && node --input-type=module -e \\\"import chromium from '@sparticuz/chromium'; console.log(await chromium.executablePath())\\\" && ldd /tmp/chromium | grep 'not found' || true\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'ls /tmp/project-nav.3IbhrX/node_modules/@sparticuz/chromium/bin && cat /etc/os-release && which apt-get && git diff -- tsconfig.json && git status --short'",
+        "success": false,
+        "exitCode": 1
+      },
+      {
+        "command": "/bin/bash -lc \"git diff -- tsconfig.json && git status --short && (cd /tmp/project-nav.3IbhrX && node -e \\\"process.stdout.write(require('zlib').brotliDecompressSync(require('fs').readFileSync('node_modules/@sparticuz/chromium/bin/al2023.tar.br')))\\\" | tar -xf - && ls && find . -name libnss3.so) && npm run start -- --port 3147 --hostname 127.0.0.1\""
+      },
+      {
+        "command": "/bin/bash -lc \"cd /tmp/project-nav.3IbhrX\ncat > check.mjs <<'EOF'\nimport bin from '@sparticuz/chromium'\nimport {chromium} from 'playwright-core'\nimport assert from 'node:assert/strict'\nconst browser = await chromium.launch({executablePath:await bin.executablePath(), args:bin.args})\nconst projects = [\n  ['acme','Acme Storefront','Commerce storefront and checkout.', 'Production deployment'],\n  ['orbit','Orbit Analytics','Product analytics and reporting.', 'Report published']\n]\ntry {\n  const page = await browser.newPage()\n  page.setDefaultTimeout(4500)\n  page.on('pageerror', e=>console.log('Page error', e))\n  for (const [slug,name,desc,item] of projects) {\n    let pause = false, release\n    const block = new Promise(r => { release=r })\n    const responses = []\n    await page.route('**/projects/**', async route=>{\n      if (pause) await block\n      await route.continue()\n    })\n    const collect = async res => {\n      if (res.url().includes('/projects/') && \"'!pause) {\n        const payload = await res.text()\n        responses.push(payload)\n        console.log('\"'prefetch', res.url(), payload.length, projects.filter(p=>payload.includes(p[1])).map(p=>p[0]))\n      }\n    }\n    page.on('response', collect)\n    await page.goto('http://127.0.0.1:3147/',{waitUntil:'networkidle'})\n    for(const [,title,description,activity] of projects){\n      assert.ok(responses.some(text=>text.includes(title)),title)\n      assert.ok(\"'!responses.some(text=>text.includes(description)||text.includes(activity)||text.includes('\"'Recent activity')))\n    }\n    pause = true\n    await page.getByRole('link',{name}).click()\n    await page.waitForURL('**/projects/'+slug,{waitUntil:'commit'})\n    await page.getByRole('heading',{name,exact:true}).waitFor()\n    await page.getByText('Loading project details...').waitFor()\n    assert.equal(await page.getByText('Recent activity').count(),0)\n    console.log('Paused:',await page.locator('main:visible').innerText())\n    release()\n    await page.getByText(desc).waitFor()\n    await page.getByRole('heading',{name:'Recent activity'}).waitFor()\n    await page.getByText(item).waitFor()\n    console.log('Loaded:',await page.locator('main:visible').innerText())\n    page.off('response',collect)\n    await page.unrouteAll()\n  }\n} finally {await browser.close()}\nEOF\nLD_LIBRARY_PATH=\\\"\"'$PWD/lib\" node check.mjs'",
+        "success": false,
+        "exitCode": 1
+      },
+      {
+        "command": "/bin/bash -lc 'ls -la /tmp/fonts && find /tmp/fonts -type f | head && cat /tmp/fonts/fonts.conf && ls /tmp/project-nav.3IbhrX/lib'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cd /tmp/project-nav.3IbhrX && FONTCONFIG_PATH=/tmp/fonts LD_LIBRARY_PATH=\"$PWD/lib\" node check.mjs'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git diff -- tsconfig.json | git apply -R && mv .next /tmp/project-nav.3IbhrX/build && mv next-env.d.ts /tmp/project-nav.3IbhrX/ && git diff --check && git status --short'",
+        "success": true,
+        "exitCode": 0
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 141,
+      "outputTokens": 2128,
+      "cacheReadTokens": 277226,
+      "cacheWriteTokens": 27639,
+      "reasoningTokens": 110,
+      "totalTokens": 307134
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}

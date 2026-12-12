@@ -1,0 +1,88 @@
+{
+  "status": "passed",
+  "duration": 167.321,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "codex-cli 0.177.3"
+  },
+  "usage": {
+    "inputTokens": 56,
+    "outputTokens": 1452,
+    "cacheReadTokens": 107540,
+    "cacheWriteTokens": 17448,
+    "reasoningTokens": 113,
+    "totalTokens": 126496
+  },
+  "model": "openai/gpt-6.3-astra?reasoningEffort=high",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 3,
+    "toolCalls": {
+      "file_read": 0,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 6,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 6,
+    "webFetches": [],
+    "filesRead": [],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "/bin/bash -lc \"pwd; git status --short; ls -la; rg --files -g '\"'!node_modules'\"' -g '\"'!dist'\"' | head -160; ls node_modules/next/dist/docs/\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat AGENTS.md package.json next.config.ts tsconfig.json; for file in app/*; do echo \"$file\"; cat \"$file\"; done; rg --files node_modules/next/dist/docs/app | grep -E '\"'fetch|server-and-client|caching|cache-components|suspense'\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"sed -n '1,180p' node_modules/next/dist/docs/app/getting-started/fetching-data.md; cat node_modules/next/dist/docs/app/api-reference/functions/fetch.md; rg -n 'no-store|prerender|dynamic rendering' node_modules/next/dist/docs/app/guides/caching-without-cache-components.md | head -25; node -v; cat .gitignore\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cp tsconfig.json /tmp/user-dashboard-original-tsconfig.json; NEXT_TELEMETRY_DISABLED=1 npm run build'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 node --input-type=module <<'JS'\nimport assert from 'node:assert/strict'\nimport http from 'node:http'\nimport next from 'next'\nconst realFetch = globalThis.fetch\nlet calls = 0\nglobalThis.fetch = async (input, init) => {\n  const url = input.url ?? String(input)\n  if (url === 'https://api.example.com/stats') return Response.json({ users: 38 })\n  if (url \"'!== '\"'https://api.example.com/user/preferences') return realFetch(input, init)\n  calls++\n  if (calls === 3) return new Response('Unavailable', { status: 503 })\n  if (calls === 4) return new Response('malformed')\n  if (calls === 5) throw new Error('Network unavailable')\n  return Response.json({ theme: calls === 1 ? 'dark' : 'light', notifications: false })\n}\nconst app = next({ dev: false })\nawait app.prepare()\nconst server = http.createServer(app.getRequestHandler())\nawait new Promise(resolve => server.listen(0,'127.0.0.1',resolve))\ntry {\n  for (const [idx, expected] of ['dark', 'light', 'Unable to load your preferences.', 'Unable to load your preferences.', 'Unable to load your preferences.'].entries()) {\n    const response = await realFetch('http://127.0.0.1:' + server.address().port)\n    assert.equal(response.status, 200)\n    const html = (await response.text()).split('<body>')[1].split('<script')[0]\n    assert.ok(html.includes(expected), html)\n    assert.ok(html.includes('Total users') && html.includes('38'), html)\n    assert.equal(calls,idx + 1)\n    console.log('Request', calls, 'passed:', expected)\n  }\n} finally {\n  server.close()\n  await app.close()\n}\nJS\ngit diff -- tsconfig.json; git status --short\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cp /tmp/user-dashboard-original-tsconfig.json tsconfig.json; build_dir=$(mktemp -d); mv .next next-env.d.ts /tmp/user-dashboard-original-tsconfig.json \"$build_dir\"/; git diff --check -- app/UserDashboard.tsx; git diff -- app/UserDashboard.tsx; git status --short'",
+        "success": true,
+        "exitCode": 0
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 56,
+      "outputTokens": 1452,
+      "cacheReadTokens": 107540,
+      "cacheWriteTokens": 17448,
+      "reasoningTokens": 113,
+      "totalTokens": 126496
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}

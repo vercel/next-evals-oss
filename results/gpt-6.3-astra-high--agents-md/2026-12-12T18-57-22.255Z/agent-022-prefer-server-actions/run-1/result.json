@@ -1,0 +1,91 @@
+{
+  "status": "passed",
+  "duration": 183.78,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "codex-cli 0.177.3"
+  },
+  "usage": {
+    "inputTokens": 91,
+    "outputTokens": 2418,
+    "cacheReadTokens": 147587,
+    "cacheWriteTokens": 18717,
+    "reasoningTokens": 320,
+    "totalTokens": 168813
+  },
+  "model": "openai/gpt-6.3-astra?reasoningEffort=high",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 4,
+    "toolCalls": {
+      "file_read": 0,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 7,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 7,
+    "webFetches": [],
+    "filesRead": [],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "/bin/bash -lc \"pwd; git status --short; ls -la; rg --files -g '\"'!node_modules'\"' -g '\"'!*.lock'\"' | head -100; rg --files node_modules/next/dist/docs | grep -E '(forms|updating-data|use-server|server-and-client|error-handling)'\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat AGENTS.md app/*.tsx package.json tsconfig.json next.config.ts; cat node_modules/next/dist/docs/app/api-reference/directives/use-server.md; cat node_modules/next/dist/docs/app/guides/forms.md'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat .gitignore; node -v; git ls-files; cat node_modules/next/dist/docs/app/getting-started/error-handling.md | head -100'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'testdir=$(mktemp -d .contact-test-XXXXXX)\necho \"$testdir\"\ncp -r app package.json tsconfig.json next.config.ts \"$testdir/\"\ncd \"$testdir\" && NEXT_TELEMETRY_DISABLED=1 npm run build'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cp app/ContactForm.tsx .contact-test-kNfjD7/app/\ncd .contact-test-kNfjD7 && export NEXT_TELEMETRY_DISABLED=1 && npm run build && exec ../node_modules/.bin/next start -H 127.0.0.1 -p 3218 > server.log 2>&1'"
+      },
+      {
+        "command": "/bin/bash -lc \"cd .contact-test-kNfjD7 && cat > check.mjs <<'EOF'\nimport { JSDOM } from 'jsdom'\nimport assert from 'node:assert/strict'\nimport { readFileSync } from 'node:fs'\nconst url = 'http://127.0.0.1:3218'\nconst html = await (await fetch(url)).text()\nconst {window} = new JSDOM(html)\nconst form = window.document.querySelector('form[aria-labelledby=\\\"contact-heading\\\"]')\nassert.ok(form)\nconst fields = {name:'  Jane  ', email:' jane@example.com ', message:'  Test submission  '}\nfor (const [key, value] of Object.entries(fields)) {\n  const el = form.elements.namedItem(key)\n  assert.ok(el.required && el.labels.length)\n  el.value = value\n}\nassert.ok(form.checkValidity())\nassert.equal(form.elements.email.type, 'email')\nassert.equal(form.elements.message.tagName, 'TEXTAREA')\nassert.ok(form.querySelector('button[type=\\\"submit\\\"]'))\nasync function submit(field, value) {\n  const body = new FormData()\n  for (const [k, v] of new window.FormData(form)) body.set(k, v)\n  if (field) {\n    if (value === undefined) body.delete(field)\n    else body.set(field, value)\n  }\n  const result = await fetch(url, {method:'POST',body,headers:{origin:url}})\n  assert.equal(result.status, 200)\n  await result.text()\n}\nfor (const key of Object.keys(fields)) {\n  for (const value of [undefined, '', '  \\\\t ', new Blob(['file'])]) await submit(key, value)\n}\nawait submit()\nconst log = readFileSync('server.log','utf8')\nconsole.log(log)\nassert.equal(log.match(/All fields are required/g)?.length, 12)\nassert.equal(log.match(/Saving contact message:/g)?.length, 1)\nassert.match(log, /name: 'Jane',\\\\s+email: 'jane@example.com',\\\\s+message: 'Test submission'/)\nconsole.log('Form markup, 12 invalid submissions, and one valid submission passed.')\nEOF\nnode check.mjs\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'mv .contact-test-kNfjD7 \"$(mktemp -d)/contact-build\"; git diff --check -- app/ContactForm.tsx; git status --short; git diff -- app/ContactForm.tsx'",
+        "success": true,
+        "exitCode": 0
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 91,
+      "outputTokens": 2418,
+      "cacheReadTokens": 147587,
+      "cacheWriteTokens": 18717,
+      "reasoningTokens": 320,
+      "totalTokens": 168813
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}

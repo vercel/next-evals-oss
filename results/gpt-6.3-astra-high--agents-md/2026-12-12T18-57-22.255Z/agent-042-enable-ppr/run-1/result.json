@@ -1,0 +1,96 @@
+{
+  "status": "passed",
+  "duration": 122.414,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "codex-cli 0.177.3"
+  },
+  "usage": {
+    "inputTokens": 100,
+    "outputTokens": 1944,
+    "cacheReadTokens": 279457,
+    "cacheWriteTokens": 27334,
+    "reasoningTokens": 237,
+    "totalTokens": 308835
+  },
+  "model": "openai/gpt-6.3-astra?reasoningEffort=high",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 3,
+    "toolCalls": {
+      "file_read": 0,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 8,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 8,
+    "webFetches": [],
+    "filesRead": [],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "/bin/bash -lc \"pwd; git status -sb; ls -la; cat package.json; find node_modules/next/dist/docs -iname '*cache*' -o -iname '*partial*'; git ls-files | head -180\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat AGENTS.md; git diff; cat next.config.ts app/*.tsx app/*/*.tsx tsconfig.json; cat node_modules/next/dist/docs/app/guides/migrating-to-cache-components.md'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat .gitignore; git branch; git switch -c cache-components; head -95 node_modules/next/dist/docs/app/api-reference/functions/cacheLife.md; node --version; node_modules/.bin/next --version; find app -type f'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'npm run build'"
+      },
+      {
+        "command": "/bin/bash -lc 'head -100 node_modules/next/dist/docs/app/guides/adopting-partial-prefetching.md; git status -sb; git diff -- tsconfig.json; cat node_modules/next/dist/docs/app/api-reference/config/next-config-js/partialPrefetching.md | head -70'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"git show HEAD:tsconfig.json | sed 's|\\\".next/types/\\\\*\\\\*/\\\\*.ts\\\"|\\\".next/types/**/*.ts\\\", \\\".next/dev/types/**/*.ts\\\"|' > tsconfig.json\ngit diff -- tsconfig.json; npm run build\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'set -eu\nnode_modules/.bin/next start -H 127.0.0.1 -p 3417 &\nserver=$!\ntrap '\"'kill \\\"\"'$server\" 2>/dev/null || true; wait \"$server\" || true'\"' EXIT\ncurl -fsS --retry 5 --retry-connrefused http://127.0.0.1:3417/ -o /dev/null\nnode --input-type=module <<'NODE'\nimport assert from 'node:assert/strict'\nimport { readFileSync } from 'node:fs'\nconst {routes} = JSON.parse(readFileSync('.next/prerender-manifest.json','utf8'))\nassert.equal(routes['/news'].initialRevalidateSeconds,3600)\nasync function check(path, title) {\n  const res = await fetch('http://127.0.0.1:3417'+path,{headers:title?{cookie:'draft-title='+title}:{}})\n  assert.equal(res.status,200)\n  const body = await res.text()\n  console.log(path, title ?? '', res.headers.get('cache-control'))\n  if (path === '/news') {\n    assert(body.includes('<article>City council approves new park</article>'))\n    assert(body.includes('<article>Night market opens Friday</article>'))\n    assert.match(res.headers.get('cache-control'),/s-maxage=3600/)\n  } else if (path === '/preview') {\n    assert(body.includes('<h1>Editor preview</h1>'))\n    assert.match(res.headers.get('cache-control'),/no-store/)\n    for(const option of ['EditorOne','EditorTwo','Untitled draft']) {\n      assert.equal(body.includes('<p>'+option+'</p>'),option===(title??'Untitled draft'))\n    }\n  } else assert(body.includes('<h1>Northstar Publishing</h1>'))\n}\nawait check('/')\nawait check('/news')\nawait Promise.all([check('/preview','EditorOne'),check('/preview','EditorTwo')])\nawait check('/preview')\nconsole.log('Production checks passed')\nNODE\ngit diff --check; git diff -- next.config.ts app; git status -sb; git config user.name; git config user.email\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"if grep -REn 'instant\\\\s*=\\\\s*false|export const (dynamic|revalidate|fetchCache)|dynamicIO' app next.config.ts; then exit 1; fi\ngit add -- .gitignore tsconfig.json app/news/page.tsx app/preview/page.tsx next.config.ts && git diff --cached --check && git commit -m \\\"Adopt Cache Components with hourly stories and request-specific draft previews\\\" && git status -sb\"",
+        "success": true,
+        "exitCode": 0
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 100,
+      "outputTokens": 1944,
+      "cacheReadTokens": 279457,
+      "cacheWriteTokens": 27334,
+      "reasoningTokens": 237,
+      "totalTokens": 308835
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}

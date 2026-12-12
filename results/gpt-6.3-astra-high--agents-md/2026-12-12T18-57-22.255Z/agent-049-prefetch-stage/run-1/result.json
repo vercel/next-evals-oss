@@ -1,0 +1,162 @@
+{
+  "status": "passed",
+  "duration": 297.682,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "codex-cli 0.177.3"
+  },
+  "usage": {
+    "inputTokens": 247,
+    "outputTokens": 4006,
+    "cacheReadTokens": 773196,
+    "cacheWriteTokens": 43637,
+    "reasoningTokens": 580,
+    "totalTokens": 821086
+  },
+  "model": "openai/gpt-6.3-astra?reasoningEffort=high",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 4,
+    "toolCalls": {
+      "file_read": 0,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 22,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 22,
+    "webFetches": [],
+    "filesRead": [],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "/bin/bash -lc \"pwd; git status --short; ls -la; cat package.json; rg --files -g '\"'!node_modules'\"' | head -150; ls node_modules/next/dist/docs/\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"cat AGENTS.md next.config.ts app/layout.tsx app/page.tsx app/product/page.tsx lib/data.ts tsconfig.json; rg -il 'prefetch' node_modules/next/dist/docs/app | sort; ls -la __agent_eval__; cat .gitignore\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"cd node_modules/next/dist/docs/app; cat api-reference/functions/prefetch.md api-reference/file-conventions/route-segment-config/prefetch.md; cat guides/optimizing-prefetching.md; rg -C 4 'prefetch=|### \"'`prefetch`'\"' api-reference/components/link.md\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat node_modules/next/dist/docs/app/api-reference/config/next-config-js/partialPrefetching.md; node -v; which chromium chromium-browser google-chrome; ls -la ~/.cache/ms-playwright || true; git diff -- package.json; cat node_modules/next/dist/server/request/prefetch.js | head -170'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"mktemp -d /tmp/product-test.XXXXXXXX; rg -l 'function prefetch\\\\(' node_modules/next/dist/server -g '*.js' |head; npm view playwright version\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cd /tmp/product-test.Av3AgKKN; npm install --no-save playwright-core @sparticuz/chromium >install.log 2>&1; cat install.log'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat node_modules/next/dist/server/request/cache-stages.js | head -200; mkdir -p /tmp/product-test.Av3AgKKN/fixture; cp -al node_modules /tmp/product-test.Av3AgKKN/fixture/'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"cp -r app lib next.config.ts package*.json tsconfig.json /tmp/product-test.Av3AgKKN/fixture/; cd /tmp/product-test.Av3AgKKN/fixture; mkdir -p app/ordinary; sed 's/ prefetch={true}//' app/page.tsx > app/ordinary/page.tsx; NEXT_TELEMETRY_DISABLED=1 npm run build\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"cd /tmp/product-test.Av3AgKKN/fixture; find .next/server/app/product* -type f | grep -v '\\\\.js'; rg -l \\\"Compact Widget\\\" .next/server/app/product* -g '\"'!*.js*'\"'; exec ./node_modules/.bin/next start -H 127.0.0.1 -p 3312\""
+      },
+      {
+        "command": "/bin/bash -lc \"cd /tmp/product-test.Av3AgKKN; cat > test.mjs <<'EOF'\nimport chromium from '@sparticuz/chromium'\nimport { chromium as playwright } from 'playwright-core'\nimport assert from 'node:assert/strict'\nconst browser = await playwright.launch({args:chromium.args.filter(x=>x\"'!=='\"'--single-process'),executablePath:await chromium.executablePath(), headless:true})\nconst base='http://127.0.0.1:3312'\nconst items=['Compact Widget','Widget Carry Case']\ntry {\nfor (const path of ['/ordinary','/']) {\n  const page=await browser.newPage()\n  let released, pause=new Promise(resolve=>{released=resolve})\n  let hold=false\n  const pre=[]\n  await page.route('**/*',async route=>{\n    if(hold && route.request().url().includes('/product')) await pause\n    await route.continue()\n  })\n  page.on('pageerror',console.error)\n  page.on('response',async res=>{\n    if(\"'!res.url().includes('\"'/product'))return\n    const isPrefetch=\"'!hold\n    const body=await res.text()\n    console.log(path, isPrefetch?'\"'before':'after',res.status(),res.url(),res.request().headers()['next-router-segment-prefetch'], body.includes('A durable widget'), body.includes('Compact Widget'))\n    if(isPrefetch)pre.push(body)\n  })\n  await page.goto(base+path)\n  await page.waitForLoadState('networkidle')\n  await page.waitForTimeout(500)\n  hold=true\n  await page.locator('a').evaluate(a=>a.click())\n  await page.waitForURL(base+'/product',{timeout:3000})\n  await page.getByText('A durable widget for everyday projects.').waitFor({timeout:2000})\n  console.log('With navigation responses blocked:',await page.locator('main:visible').innerText())\n  const ready=await page.locator('main:visible li').allTextContents()\n  released()\n  await page.getByText('Compact Widget').waitFor({timeout:3000})\n  assert.deepEqual(await page.locator('main:visible li').allTextContents(),items)\n  assert.deepEqual(ready,path==='/'?items:[])\n  for(const name of items)assert.equal(pre.join('').includes(name),path==='/')\n  await page.close()\n}\n} finally {await browser.close()}\nEOF\nnode test.mjs\"",
+        "success": false,
+        "exitCode": 1
+      },
+      {
+        "command": "/bin/bash -lc \"cd /tmp/product-test.Av3AgKKN; ls node_modules/@sparticuz/chromium/bin; ldd /tmp/chromium | grep 'not found'; cat fixture/.next/server/app/product.segments/product/__PAGE__.segment.rsc; cat fixture/.next/server/app/product.meta\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"cd /tmp/product-test.Av3AgKKN; node -e \\\"process.stdout.write(require('zlib').brotliDecompressSync(require('fs').readFileSync('node_modules/@sparticuz/chromium/bin/al2023.tar.br')))\\\" | tar -xf -; ls al2023/lib; cd /tmp/product-test.Av3AgKKN; LD_LIBRARY_PATH=\"'$PWD/al2023/lib node test.mjs'",
+        "success": false,
+        "exitCode": 1
+      },
+      {
+        "command": "/bin/bash -lc 'cd /tmp/product-test.Av3AgKKN; ls; find . -name libnspr4.so; cd /tmp/product-test.Av3AgKKN; LD_LIBRARY_PATH=$PWD/lib node test.mjs'",
+        "success": false,
+        "exitCode": 1
+      },
+      {
+        "command": "/bin/bash -lc \"cd /tmp/product-test.Av3AgKKN; sed -i \\\"/await page.getByText('A durable/c\\\\  await page.waitForTimeout(400); console.log(await page.evaluate(()=>document.body.innerHTML.slice(0,650)))\\\" test.mjs; sed -i 's/if(hold \\\\&\\\\& route.request().url().includes(.*)) await pause/if(hold \\\\&\\\\& route.request().url().includes(\\\"\\\\/product\\\")) {console.log(\\\"holding\\\",route.request().url()); await pause}/;s/  assert.deepEqual(ready/  console.log(ready);\\\\/\\\\/assert.deepEqual(ready/;s/  for(const name/  \\\\/\\\\/for(const name/;s/await page.locator(\\\\x27main:visible\\\\x27).innerText()/await page.locator(\\\\x27body\\\\x27).innerText()/;' test.mjs; cd /tmp/product-test.Av3AgKKN; LD_LIBRARY_PATH=\"'$PWD/lib node test.mjs'",
+        "success": false,
+        "exitCode": 1
+      },
+      {
+        "command": "/bin/bash -lc 'head -150 node_modules/next/dist/docs/app/api-reference/directives/use-cache-private.md; cat node_modules/next/dist/docs/app/api-reference/functions/io.md | head -80; cat /tmp/product-test.Av3AgKKN/test.mjs; curl -s http://127.0.0.1:3312/ |head -c 1000'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"cat node_modules/next/dist/docs/app/api-reference/config/next-config-js/prefetchInlining.md; rg -n -C 2 'Prerendering behavior|short|per-link|five minutes' node_modules/next/dist/docs/app/api-reference/functions/cacheLife.md; ls /tmp/fonts; fc-list | head\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"cat /tmp/fonts/fonts.conf; ls /tmp/fonts/fonts; sed -n '243,251p' node_modules/next/dist/docs/app/api-reference/functions/cacheLife.md; git status --short\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"cp -r app lib next.config.ts package*.json tsconfig.json /tmp/product-test.Av3AgKKN/fixture/; cd /tmp/product-test.Av3AgKKN/fixture; mkdir -p app/ordinary; sed 's/ prefetch={true}//' app/page.tsx > app/ordinary/page.tsx; sed -i '/await prefetch()/a\\\\  return <RelatedProductList />\\\\n}\\\\n\\\\nasync function RelatedProductList() {\\\\n  \\\\x27use cache: private\\\\x27\\\\n' app/product/page.tsx; NEXT_TELEMETRY_DISABLED=1 npm run build && cd /tmp/product-test.Av3AgKKN/fixture; find .next/server/app/product* -type f | grep -v '\\\\.js'; rg -l \\\"Compact Widget\\\" .next/server/app/product* -g '\"'!*.js*'\"'; exec ./node_modules/.bin/next start -H 127.0.0.1 -p 3312\""
+      },
+      {
+        "command": "/bin/bash -lc \"cd /tmp/product-test.Av3AgKKN; cat > test.mjs <<'EOF'\nimport chromium from '@sparticuz/chromium'\nimport { chromium as playwright } from 'playwright-core'\nimport assert from 'node:assert/strict'\nconst browser = await playwright.launch({args:chromium.args.filter(x=>x\"'!=='\"'--single-process'),executablePath:await chromium.executablePath(), headless:true})\nconst base='http://127.0.0.1:3312'\nconst items=['Compact Widget','Widget Carry Case']\ntry {\nfor (const path of ['/ordinary','/']) {\n  const page=await browser.newPage()\n  let released, pause=new Promise(resolve=>{released=resolve})\n  let hold=false\n  const pre=[]\n  await page.route('**/*',async route=>{\n    if(hold && route.request().url().includes('/product')) await pause\n    await route.continue()\n  })\n  page.on('pageerror',console.error)\n  page.on('response',async res=>{\n    if(\"'!res.url().includes('\"'/product'))return\n    const isPrefetch=\"'!hold\n    const body=await res.text()\n    console.log(path, isPrefetch?'\"'before':'after',res.status(),res.url(),res.request().headers()['next-router-segment-prefetch'], body.includes('A durable widget'), body.includes('Compact Widget'))\n    if(isPrefetch)pre.push(body)\n  })\n  await page.goto(base+path)\n  await page.waitForLoadState('networkidle')\n  await page.waitForTimeout(500)\n  hold=true\n  await page.locator('a').evaluate(a=>a.click())\n  await page.waitForURL(base+'/product',{timeout:3000})\n  console.log(await page.evaluate(()=>[document.body.innerHTML.slice(0,380),document.body.getBoundingClientRect().height])); await page.getByText('A durable widget for everyday projects.').waitFor({timeout:2000})\n  console.log('With navigation responses blocked:',await page.locator('main:visible').innerText())\n  const ready=await page.locator('main:visible li').allTextContents()\n  released()\n  await page.getByText('Compact Widget').waitFor({timeout:3000})\n  assert.deepEqual(await page.locator('main:visible li').allTextContents(),items)\n  assert.deepEqual(ready,path==='/'?items:[])\n  for(const name of items)assert.equal(pre.join('').includes(name),path==='/')\n  await page.close()\n}\n} finally {await browser.close()}\nEOF\ncat fixture/app/product/page.tsx; cd /tmp/product-test.Av3AgKKN; FONTCONFIG_PATH=/tmp/fonts FONTCONFIG_FILE=/tmp/fonts/fonts.conf LD_LIBRARY_PATH=\"'$PWD/lib node test.mjs'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"git diff --check; git diff -- app next.config.ts; cp -r app lib next.config.ts package*.json tsconfig.json /tmp/product-test.Av3AgKKN/fixture/; cd /tmp/product-test.Av3AgKKN/fixture; mkdir -p app/ordinary; sed 's/ prefetch={true}//' app/page.tsx > app/ordinary/page.tsx; NEXT_TELEMETRY_DISABLED=1 npm run build && cd /tmp/product-test.Av3AgKKN/fixture; find .next/server/app/product* -type f | grep -v '\\\\.js'; rg -l \\\"Compact Widget\\\" .next/server/app/product* -g '\"'!*.js*'\"'; exec ./node_modules/.bin/next start -H 127.0.0.1 -p 3312\""
+      },
+      {
+        "command": "/bin/bash -lc \"cd /tmp/product-test.Av3AgKKN; cat > test.mjs <<'EOF'\nimport chromium from '@sparticuz/chromium'\nimport { chromium as playwright } from 'playwright-core'\nimport assert from 'node:assert/strict'\nconst browser = await playwright.launch({args:chromium.args.filter(x=>x\"'!=='\"'--single-process'),executablePath:await chromium.executablePath(), headless:true})\nconst base='http://127.0.0.1:3312'\nconst items=['Compact Widget','Widget Carry Case']\ntry {\nfor (const path of ['/ordinary','/']) {\n  const page=await browser.newPage()\n  let released, pause=new Promise(resolve=>{released=resolve})\n  let hold=false\n  const pre=[]\n  await page.route('**/*',async route=>{\n    if(hold && route.request().url().includes('/product')) await pause\n    await route.continue()\n  })\n  page.on('pageerror',console.error)\n  page.on('response',async res=>{\n    if(\"'!res.url().includes('\"'/product'))return\n    const isPrefetch=\"'!hold\n    const body=await res.text()\n    console.log(path, isPrefetch?'\"'before':'after',res.status(),res.url(),res.request().headers()['next-router-segment-prefetch'], body.includes('A durable widget'), body.includes('Compact Widget'))\n    if(isPrefetch)pre.push(body)\n  })\n  await page.goto(base+path)\n  await page.waitForLoadState('networkidle')\n  await page.waitForTimeout(500)\n  hold=true\n  await page.locator('a').evaluate(a=>a.click())\n  await page.waitForURL(base+'/product',{timeout:3000})\n  await page.getByText('A durable widget for everyday projects.').waitFor({timeout:2000})\n  console.log('With navigation responses blocked:',await page.locator('main:visible').innerText())\n  const ready=await page.locator('main:visible li').allTextContents()\n  assert.equal(await page.getByText('Loading related products...').isVisible(),path==='/ordinary')\n  assert.ok(pre.join('').includes('A durable widget'))\n  released()\n  await page.getByText('Compact Widget').waitFor({timeout:3000})\n  assert.deepEqual(await page.locator('main:visible li').allTextContents(),items)\n  assert.deepEqual(ready,path==='/'?items:[])\n  for(const name of items)assert.equal(pre.join('').includes(name),path==='/')\n  await page.close()\n}\nconst direct = await browser.newPage()\nawait direct.goto(base+'/product')\nawait direct.getByText('Widget Carry Case').waitFor({timeout:3000})\nassert.deepEqual(await direct.locator('main:visible li').allTextContents(), items)\nconsole.log('Direct visit passed')\n} finally {await browser.close()}\nEOF\ncd /tmp/product-test.Av3AgKKN; FONTCONFIG_PATH=/tmp/fonts FONTCONFIG_FILE=/tmp/fonts/fonts.conf LD_LIBRARY_PATH=\"'$PWD/lib node test.mjs'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git status --short; git diff --check; rm -r -- /tmp/product-test.Av3AgKKN'",
+        "success": true,
+        "exitCode": 0
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 247,
+      "outputTokens": 4006,
+      "cacheReadTokens": 773196,
+      "cacheWriteTokens": 43637,
+      "reasoningTokens": 580,
+      "totalTokens": 821086
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}

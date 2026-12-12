@@ -1,0 +1,129 @@
+{
+  "status": "passed",
+  "duration": 279.405,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "codex-cli 0.177.3"
+  },
+  "usage": {
+    "inputTokens": 264,
+    "outputTokens": 2610,
+    "cacheReadTokens": 466211,
+    "cacheWriteTokens": 33327,
+    "reasoningTokens": 192,
+    "totalTokens": 502412
+  },
+  "model": "openai/gpt-6.3-astra?reasoningEffort=high",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 4,
+    "toolCalls": {
+      "file_read": 0,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 15,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 15,
+    "webFetches": [],
+    "filesRead": [],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "/bin/bash -lc \"pwd; ls -la; git status --short; rg --files -g 'AGENTS.md' -g '\"'!node_modules'\"' -g 'package.json' -g '*dashboard*' -g '*project*' | head -120\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"git ls-files; cat package.json next.config.ts tsconfig.json; find app lib -type f -print -exec cat {} \\\\; ; git diff\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"node -v; node -p 'require(\\\"next/package.json\\\").version'; ls node_modules/next/dist/docs; rg -i \\\"prefetch\\\" node_modules/next/dist/docs/01-app | grep -Ei \\\"(unstable|runtime|partial|prefetch:|prefetch=|prefetching.*segment|prefetch.*boundary)\\\" | head -100; rg -i 'prefetch' node_modules/next/dist/server/config-shared.d.ts node_modules/next/dist/client/app-dir/link.d.ts; which chromium || which google-chrome; ls ~/.cache\"",
+        "success": false,
+        "exitCode": 2
+      },
+      {
+        "command": "/bin/bash -lc \"rg -l \\\"partialPrefetching|Partial Prefetching|prefetch=.navigation.|await navigation\\\\(\\\" node_modules/next/dist/docs/app; cat node_modules/next/dist/docs/app/api-reference/functions/navigation.md; rg -n \\\"partialPrefetching|prefetch = 'partial'|await navigation\\\\(\\\" node_modules/next/dist/docs/app | head -100\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"sed -n '55,122p;241,314p' node_modules/next/dist/docs/app/guides/optimizing-prefetching.md; cat node_modules/next/dist/docs/app/api-reference/file-conventions/route-segment-config/prefetch.md; cat .gitignore; npm config get registry\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'testdir=$(mktemp -d /tmp/project-nav.XXXXXX); echo \"$testdir\"; npm install --prefix \"$testdir\" --no-audit --no-fund playwright-core @sparticuz/chromium'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'NEXT_TELEMETRY_DISABLED=1 npm run build'"
+      },
+      {
+        "command": "/bin/bash -lc 'git diff -- app; git status --short; cat /tmp/project-nav.8qcuSD/package.json'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'NEXT_TELEMETRY_DISABLED=1 npm run start -- -p 3197'"
+      },
+      {
+        "command": "/bin/bash -lc \"cd /tmp/project-nav.8qcuSD; cat > verify.mjs <<'EOF'\nimport assert from 'node:assert/strict'\nimport chromium from '@sparticuz/chromium'\nimport { chromium as playwright } from 'playwright-core'\nconst browser = await playwright.launch({executablePath:await chromium.executablePath(), args:chromium.args.filter(a=>a\"'!=='\"'--single-process')})\nconst projects = [\n  ['acme','Acme Storefront','Commerce storefront and checkout.', 'Production deployment'],\n  ['orbit','Orbit Analytics','Product analytics and reporting.', 'Report published']\n]\ntry {\n for (const [slug, title, description, item] of projects) {\n  const page = await browser.newPage()\n  page.setDefaultTimeout(5000)\n  const errors = []\n  page.on('pageerror',err=>errors.push(err.message))\n  const responses = []\n  let hold=false, resume\n  const gate = new Promise(resolve=>{resume=resolve})\n  await page.route('**/projects/**',async route=>{\n    if (hold) await gate\n    await route.continue()\n  })\n  page.on('response', res=>{\n    if (\"'!res.url().includes('\"'/projects/') || hold) return\n    responses.push(res.text().then(text=>{\n      console.log(new URL(res.url()).pathname,res.status(),text.length, text.match(/Acme Storefront|Orbit Analytics|Recent activity|Loading project details/g))\n      return text\n    }))\n  })\n  await page.goto('http://localhost:3197/', {waitUntil:'networkidle'})\n  await page.getByRole('link',{name:title}).hover()\n  await page.waitForLoadState('networkidle')\n  await page.waitForTimeout(500)\n  const prefetch=(await Promise.all(responses)).join('\\\\n')\n  for(const [,name,desc,activity] of projects){\n    assert.ok(prefetch.includes(name),'missing '+name)\n    assert.ok(\"'!prefetch.includes(desc) && !prefetch.includes(activity),'\"'details prefetched')\n  }\n  assert.ok(\"'!prefetch.includes('\"'Recent activity'))\n  hold=true\n  await page.getByRole('link',{name:title}).click()\n  await page.getByRole('heading',{name:title}).waitFor({timeout:1500})\n  const initial = await page.locator('body').innerText()\n  console.log('Navigation blocked:',initial)\n  assert.equal(initial,title+'\\\\n\\\\nLoading project details...')\n  resume()\n  await page.getByText(item).waitFor()\n  const loaded = await page.locator('body').innerText()\n  console.log('Navigation completed:',loaded)\n  assert.ok(loaded.includes(description) && loaded.includes('Recent activity') && loaded.includes(title))\n  assert.deepEqual(errors,[])\n  await page.close()\n }\n} finally {await browser.close()}\nEOF\nnode verify.mjs\"",
+        "success": false,
+        "exitCode": 1
+      },
+      {
+        "command": "/bin/bash -lc \"cd /tmp/project-nav.8qcuSD; ls node_modules/@sparticuz/chromium/bin; ldd /tmp/chromium | grep 'not found'; node -e \\\"require('fs').createReadStream('node_modules/@sparticuz/chromium/bin/al2023.tar.br').pipe(require('zlib').createBrotliDecompress()).pipe(process.stdout)\\\" | tar -xf -; ls -l; LD_LIBRARY_PATH=\"'$PWD/lib node verify.mjs'",
+        "success": false,
+        "exitCode": 1
+      },
+      {
+        "command": "/bin/bash -lc 'ls /tmp/fonts; cat /tmp/fonts/fonts.conf; ls /etc/fonts; find /tmp/fonts -type f | head; git status --short; git diff tsconfig.json'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cd /tmp/project-nav.8qcuSD; FONTCONFIG_PATH=/tmp/fonts LD_LIBRARY_PATH=$PWD/lib node verify.mjs'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"cd /tmp/project-nav.8qcuSD; curl -fsS http://localhost:3197/projects/acme | grep -o 'Commerce storefront and checkout.'; curl -fsS http://localhost:3197/projects/unknown | grep -oE 'Unknown project|This project could not be found.'; FONTCONFIG_PATH=/tmp/fonts LD_LIBRARY_PATH=\"'$PWD/lib node verify.mjs'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git diff --check; git restore --worktree -- tsconfig.json; mv .next next-env.d.ts /tmp/project-nav.8qcuSD/; git status --short; git diff --stat'",
+        "success": true,
+        "exitCode": 0
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 264,
+      "outputTokens": 2610,
+      "cacheReadTokens": 466211,
+      "cacheWriteTokens": 33327,
+      "reasoningTokens": 192,
+      "totalTokens": 502412
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}
