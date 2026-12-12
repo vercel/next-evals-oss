@@ -12,9 +12,14 @@ export const TIER_ONE_EXPERIMENTS = [
   // Opus 5.5 shipped about 60 days after Opus 5, so Opus 5 is tier 2.
   'claude-opus-5.5-high',
   'claude-sonnet-5',
-  // GPT-6.2 Astra and Sol replace GPT-6 Astra and Sol (>2 months later);
-  // Luna and 6.1 Terra remain current sibling profiles.
-  'gpt-6.2-astra-high',
+  // GPT-6.3 Astra replaces GPT-6.2 Astra as OpenAI's latest frontier model, and
+  // GPT-6.2 Sol replaces GPT 6 Sol (>2 months later); Luna and 6.1 Terra remain
+  // current sibling profiles.
+  //
+  // This is a deliberate single-current-Astra choice, not the retention
+  // policy's default: 6.3 landed four days after 6.2 (2026-12-12 vs
+  // 2026-12-08), inside the one-month carve-out that would keep both in tier 1.
+  'gpt-6.3-astra-high',
   'gpt-6-luna-high',
   'gpt-6.2-sol-high',
   'gpt-6.1-terra-high',
