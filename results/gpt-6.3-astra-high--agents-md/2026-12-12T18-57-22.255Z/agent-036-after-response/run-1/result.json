@@ -1,0 +1,93 @@
+{
+  "status": "passed",
+  "duration": 175.707,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "codex-cli 0.177.3"
+  },
+  "usage": {
+    "inputTokens": 59,
+    "outputTokens": 1795,
+    "cacheReadTokens": 119658,
+    "cacheWriteTokens": 16302,
+    "reasoningTokens": 125,
+    "totalTokens": 137814
+  },
+  "model": "openai/gpt-6.3-astra?reasoningEffort=high",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 3,
+    "toolCalls": {
+      "file_read": 0,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 7,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 7,
+    "webFetches": [],
+    "filesRead": [],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "/bin/bash -lc \"pwd; git status --short; ls -la; cat package.json; find node_modules/next/dist/docs -iname '*after*' -o -iname '*server-and-client*' -o -iname '*route-segment-config*'; git ls-files | head -120\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat AGENTS.md app/*.tsx next.config.ts tsconfig.json .gitignore; cat node_modules/next/dist/docs/app/api-reference/functions/{after,connection}.md; head -80 node_modules/next/dist/docs/app/getting-started/server-and-client-components.md; printenv | cut -d= -f1 | grep -i analytics'",
+        "success": false,
+        "exitCode": 1
+      },
+      {
+        "command": "/bin/bash -lc 'cat node_modules/next/dist/docs/app/api-reference/file-conventions/route-segment-config/dynamic.md; ls -la app; node -v'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'ls node_modules/next/dist/docs/app/api-reference/file-conventions/route-segment-config; grep -R -n \"force-dynamic\" node_modules/next/dist/docs/app/api-reference/file-conventions | head -12'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cp tsconfig.json /tmp/welcome-original-tsconfig.json; NEXT_TELEMETRY_DISABLED=1 npm run build'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"node --input-type=module <<'NODE'\nimport { createServer } from 'node:http'\nimport { spawn } from 'node:child_process'\nimport { once } from 'node:events'\nimport assert from 'node:assert/strict'\nimport { setTimeout as delay } from 'node:timers/promises'\nconst pending = []\nconst collector = createServer(async (req,res) => {\n  let body = ''\n  for await (const chunk of req) body += chunk\n  pending.push({res, method:req.method, body: JSON.parse(body)})\n})\ncollector.listen(0,'127.0.0.1')\nawait once(collector, 'listening')\nconst server = spawn('node',['node_modules/next/dist/bin/next','start','-H','127.0.0.1','-p','31274'],{\n  env:{...process.env,NEXT_TELEMETRY_DISABLED:'1',ANALYTICS_URL:'http://127.0.0.1:'+collector.address().port+'/events'}\n})\nlet logs = ''\nfor (const stream of [server.stdout,server.stderr]) stream.on('data', data=>{logs+=data; process.stdout.write(data)})\nasync function waitFor(condition) {\n  for (let n = 0; n < 150; n++) {\n    if (condition()) return\n    await delay(20)\n  }\n  throw Error('Timed out')\n}\ntry {\n  await waitFor(()=>logs.includes('Ready'))\n  for (let n=1; n<=2; n++) {\n    const response = await fetch('http://127.0.0.1:31274/',{signal:AbortSignal.timeout(2500)})\n    assert.equal(response.status,200)\n    assert.match(await response.text(),/<h1>Welcome<\\\\/h1>/)\n    await waitFor(()=>pending.length>=n)\n    console.log('Welcome response',n,'completed with analytics responses still withheld')\n  }\n  assert.equal(pending.length,2)\n  for (const {method,body,res} of pending) {\n    assert.equal(method,'POST')\n    assert.deepEqual(body,{event:'page_view',path:'/'})\n    assert.equal(res.destroyed,false)\n  }\n  pending[0].res.writeHead(204).end()\n  pending[1].res.writeHead(503).end()\n  await waitFor(()=>logs.includes('failed with status 503'))\n  console.log('PASS: event payloads, nonblocking responses, and error handling')\n} finally {\n  server.kill()\n  collector.closeAllConnections()\n  collector.close()\n}\nNODE\ngit status --short\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'diff -u /tmp/welcome-original-tsconfig.json tsconfig.json; cp /tmp/welcome-original-tsconfig.json tsconfig.json; build_output=$(mktemp -d); mv .next next-env.d.ts \"$build_output/\"; git diff --check; git status --short; cat app/page.tsx app/analytics.ts'",
+        "success": true,
+        "exitCode": 0
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 59,
+      "outputTokens": 1795,
+      "cacheReadTokens": 119658,
+      "cacheWriteTokens": 16302,
+      "reasoningTokens": 125,
+      "totalTokens": 137814
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}

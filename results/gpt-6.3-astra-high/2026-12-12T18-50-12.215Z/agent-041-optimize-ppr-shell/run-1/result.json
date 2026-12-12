@@ -1,0 +1,106 @@
+{
+  "status": "passed",
+  "duration": 215.059,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "codex-cli 0.177.3"
+  },
+  "usage": {
+    "inputTokens": 100,
+    "outputTokens": 3213,
+    "cacheReadTokens": 185713,
+    "cacheWriteTokens": 20946,
+    "reasoningTokens": 583,
+    "totalTokens": 209972
+  },
+  "model": "openai/gpt-6.3-astra?reasoningEffort=high",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 4,
+    "toolCalls": {
+      "file_read": 0,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 10,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 10,
+    "webFetches": [],
+    "filesRead": [],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "/bin/bash -lc \"pwd; ls -la; git status --short; find . -name AGENTS.md -not -path '*/node_modules/*'; ls -la /workspace\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat package.json next.config.ts tsconfig.json; ls -lh app; for f in app/*; do echo \"-----$f\"; cat \"$f\"; done; git diff -- package.json; node -v'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat .gitignore; NEXT_TELEMETRY_DISABLED=1 npm run build'"
+      },
+      {
+        "command": "/bin/bash -lc \"ls node_modules/next/dist/docs/01-app/01-getting-started | head -40; find node_modules/next/dist/docs -iname '*prefetch*' -o -iname '*cache-components*'; git ls-files\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'head -c 1750 .next/server/app/index.html; echo; git status --short; cat node_modules/next/dist/docs/app/api-reference/config/next-config-js/partialPrefetching.md; head -95 node_modules/next/dist/docs/app/guides/adopting-partial-prefetching.md'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git diff -- tsconfig.json; ls .next/server/app/'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'NEXT_TELEMETRY_DISABLED=1 npm run build && cat .next/server/app/index.html'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'testdir=$(mktemp -d)\necho \"$testdir\"\ncat > \"$testdir/mock.cjs\" <<'\"'EOF'\nconst realFetch = globalThis.fetch\nlet calls = 0\nglobalThis.fetch = async function (input, options) {\n  if ((input?.url || String(input)) \"'!== '\"'https://api.example.com/dashboard') return realFetch(input, options)\n  const count = ++calls\n  console.log('DASHBOARD_FETCH', count)\n  await new Promise(resolve => setTimeout(resolve, 900))\n  return Response.json({\n    totalRevenue: 11234 + count,\n    totalInvoices: 240 + count,\n    revenue: [{month: 'January', amount: 4599}],\n    invoices: [{id: '1', name: 'TestCustomer' + count, amount: 1017}],\n  })\n}\nEOF\ncat > \\\"\"'$testdir/check.mjs\" <<'\"'EOF'\nimport assert from 'node:assert/strict'\nimport {spawn} from 'node:child_process'\nimport {once} from 'node:events'\nimport {readFileSync} from 'node:fs'\nconst server = spawn(process.execPath, ['--require', import.meta.dirname + '/mock.cjs', 'node_modules/next/dist/bin/next', 'start', '-p', '3291', '-H', '127.0.0.1'], {stdio: ['ignore','pipe','inherit']})\nlet log = ''\nserver.stdout.on('data', buf => {log+=buf; process.stdout.write(buf)})\ntry {\n  const headings = ['<h1>Dashboard</h1>', '<h2>Total Revenue</h2>', '<h2>Total Invoices</h2>', '<h2>Revenue</h2>', '<h2>Latest Invoices</h2>']\n  function checkShell(html) {\n    for(const heading of headings) assert.ok(html.includes(heading), heading)\n    assert.equal(html.match(/Loading/g)?.length,4)\n    assert.ok(\"'!html.includes('\"'TestCustomer'))\n  }\n  checkShell(readFileSync('.next/server/app/index.html','utf8'))\n  while (\"'!log.includes('\"'Ready')) await once(server.stdout, 'data', {signal: AbortSignal.timeout(5000)})\n  for (let i=1;i<=2;i++){\n    const start = performance.now()\n    const res = await fetch('http://127.0.0.1:3291/')\n    assert.equal(res.status, 200)\n    let html='', shellTime, shell\n    for await (const chunk of res.body) {\n      html+=Buffer.from(chunk).toString()\n      if(\"'!shell && html.includes('\"'</main>')) { shellTime = performance.now()-start; shell=html }\n    }\n    const total = performance.now()-start\n    checkShell(shell)\n    assert.ok(total-shellTime > 500)\n    const body = html.replace(/<script[\"'^>]*>['\"\\\\s\\\\S]*?<\\\\/script>/g,'').replace(/<[\"'^>]*>/g,'\"'')\n    console.log('shell at', Math.round(shellTime), 'ms, complete at', Math.round(total), 'ms', body)\n    for (const value of ['\"'$11,23'\"'+(4+i),''+(240+i),'January: \"'$4,599'\"','TestCustomer'+i+' - \"'$1,017'\"']) assert.ok(body.includes(value), value)\n    assert.equal(log.match(/DASHBOARD_FETCH/g).length,i)\n  }\n} finally {server.kill()}\nEOF\nNEXT_TELEMETRY_DISABLED=1 node \\\"\"'$testdir/check.mjs\"'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git diff -- app; cat app/dashboard.ts; git status --short; git diff --check'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git show HEAD:tsconfig.json > tsconfig.json && mv .next next-env.d.ts /tmp/tmp.YkKjMDUQ6n/ && git status --short && git diff --check'",
+        "success": true,
+        "exitCode": 0
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 100,
+      "outputTokens": 3213,
+      "cacheReadTokens": 185713,
+      "cacheWriteTokens": 20946,
+      "reasoningTokens": 583,
+      "totalTokens": 209972
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}

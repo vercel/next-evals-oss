@@ -1,0 +1,116 @@
+{
+  "status": "passed",
+  "duration": 256.037,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "codex-cli 0.177.3"
+  },
+  "usage": {
+    "inputTokens": 141,
+    "outputTokens": 2040,
+    "cacheReadTokens": 277203,
+    "cacheWriteTokens": 28956,
+    "reasoningTokens": 76,
+    "totalTokens": 308340
+  },
+  "model": "openai/gpt-6.3-astra?reasoningEffort=high",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 3,
+    "toolCalls": {
+      "file_read": 0,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 12,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 12,
+    "webFetches": [],
+    "filesRead": [],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "/bin/bash -lc \"pwd; ls -la; git status --short; cat package.json; rg --files -g '\"'!node_modules'\"' -g '\"'!*.lock'\"' | head -120; ls node_modules/next/dist/docs\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"cat AGENTS.md next.config.ts app/{layout,page,catalog/page}.tsx lib/data.ts tsconfig.json; rg -in 'prefetch.*search(param| param)|search(param| param).*prefetch|instant navigations|unstable_instant' node_modules/next/dist/docs/app | head -100; rg --files node_modules/next/dist/docs/app | grep -E 'prefetch|linking|instant|cache-components|/link\\\\.md'\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"cd node_modules/next/dist/docs/app; cat api-reference/config/next-config-js/partialPrefetching.md api-reference/file-conventions/route-segment-config/prefetch.md; sed -n '1,134p' guides/optimizing-prefetching.md; sed -n '1,75p;345,406p' guides/adopting-partial-prefetching.md; sed -n '145,217p' guides/testing/playwright.md; cd -; node --version; which chromium chromium-browser google-chrome; ls ~/.cache/ms-playwright; npm ls next\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'testdir=$(mktemp -d /tmp/catalog-test.XXXXXXXX); echo \"$testdir\"; npm install --prefix \"$testdir\" --no-audit --no-fund playwright-core @sparticuz/chromium'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'npm run build'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git status --short; git diff -- tsconfig.json; cat .gitignore; cat /tmp/catalog-test.qQQUmDfM/package.json'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'npm run start -- --hostname 127.0.0.1 --port 3167'"
+      },
+      {
+        "command": "/bin/bash -lc \"cd /tmp/catalog-test.qQQUmDfM\ncat > verify.mjs <<'EOF'\nimport { chromium } from 'playwright-core'\nimport binary from '@sparticuz/chromium'\nimport assert from 'node:assert/strict'\nconst base = 'http://127.0.0.1:3167'\nconst cases = [\n  ['featured', 'Featured products', 'Desk Lamp', 'Wool Blanket'],\n  ['sale', 'Products on sale', 'Canvas Tote', 'Travel Mug'],\n]\nfor (const [category, heading, ...items] of cases) {\n  const browser = await chromium.launch({args: binary.args, executablePath: await binary.executablePath()})\n  try {\n    const page = await browser.newPage()\n    page.on('pageerror', (e) => console.log(e))\n    const completed = new Set()\n    page.on('response', async res => {\n      const url = new URL(res.url())\n      if(url.pathname \"'!== '\"'/catalog') return\n      const text = await res.text()\n      const id = url.searchParams.get('category')\n      console.log('catalog request', id, res.status(), res.request().headers()['next-router-prefetch'], text.length)\n      const data = cases.find(([slug]) => slug === id)\n      if(data && data.slice(1).every(s => text.includes(s))) completed.add(id)\n    })\n    await page.goto(base)\n    for (let i = 0; i < 100 && completed.size < 2; i++) await page.waitForTimeout(100)\n    console.log('Complete before click:', [...completed])\n    assert.equal(completed.size, 2)\n    await page.evaluate(() => {\n      window.showedFallback = false\n      new MutationObserver(records => {\n        for (const record of records) for(const node of record.addedNodes) {\n          if (node.textContent.includes('Loading category...')) window.showedFallback = true\n        }\n      }).observe(document.body, {subtree: true, childList: true})\n    })\n    await page.context().setOffline(true)\n    await page.getByRole('link', {name: heading}).click({timeout: 2000})\n    await page.getByRole('heading', {name: heading}).waitFor({timeout: 1500})\n    assert.equal(page.url(), base+'/catalog?category='+category)\n    assert.deepEqual(await page.locator('section li').allTextContents(), items)\n    assert.equal(await page.evaluate(() => window.showedFallback), false)\n    console.log('Passed offline:', category, await page.locator('main:visible').innerText())\n  } finally {\n    await browser.close()\n  }\n}\nEOF\nnode verify.mjs\"",
+        "success": false,
+        "exitCode": 1
+      },
+      {
+        "command": "/bin/bash -lc \"cd /tmp/catalog-test.qQQUmDfM; ldd /tmp/chromium | grep 'not found'; ls node_modules/@sparticuz/chromium/bin; cat /etc/os-release; rg 'AWS_EXECUTION_ENV|al2023' node_modules/@sparticuz/chromium/build\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"cd /tmp/catalog-test.qQQUmDfM; node -e 'process.stdout.write(require(\\\"zlib\\\").brotliDecompressSync(require(\\\"fs\\\").readFileSync(\\\"node_modules/@sparticuz/chromium/bin/al2023.tar.br\\\")))' | tar xf -; LD_LIBRARY_PATH=\"'$PWD/lib node verify.mjs'",
+        "success": false,
+        "exitCode": 1
+      },
+      {
+        "command": "/bin/bash -lc \"cd /tmp/catalog-test.qQQUmDfM; ls -la /tmp/fonts; cat /tmp/fonts/fonts.conf | head -40; sed -i \\\"/await page.context().setOffline/i\\\\    console.log(await page.locator('a').first().boundingBox())\\\" verify.mjs; FONTCONFIG_PATH=/tmp/fonts LD_LIBRARY_PATH=\"'$PWD/lib node verify.mjs'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'mv .next next-env.d.ts /tmp/catalog-test.qQQUmDfM/; git restore --worktree -- tsconfig.json; git status --short; git diff --check; git diff -- app/page.tsx next.config.ts lib/data.ts'",
+        "success": true,
+        "exitCode": 0
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 141,
+      "outputTokens": 2040,
+      "cacheReadTokens": 277203,
+      "cacheWriteTokens": 28956,
+      "reasoningTokens": 76,
+      "totalTokens": 308340
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}

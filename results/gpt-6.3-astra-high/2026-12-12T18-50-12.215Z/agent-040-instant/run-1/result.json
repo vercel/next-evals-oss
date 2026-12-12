@@ -1,0 +1,132 @@
+{
+  "status": "passed",
+  "duration": 270.062,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "codex-cli 0.177.3"
+  },
+  "usage": {
+    "inputTokens": 168,
+    "outputTokens": 2172,
+    "cacheReadTokens": 236782,
+    "cacheWriteTokens": 20493,
+    "reasoningTokens": 126,
+    "totalTokens": 259615
+  },
+  "model": "openai/gpt-6.3-astra?reasoningEffort=high",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 4,
+    "toolCalls": {
+      "file_read": 0,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 16,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 16,
+    "webFetches": [],
+    "filesRead": [],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "/bin/bash -lc 'pwd && ls -la && git status --short && rg --files -g \"!node_modules\" -g \"!dist\" | head -150'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"cat app/page.tsx app/layout.tsx app/product/page.tsx lib/data.ts next.config.ts package.json tsconfig.json && git diff -- package.json && cat .gitignore && node --version && ls node_modules/.bin && which chromium || true && ls ~/.cache/ms-playwright || true && find . -name AGENTS.md -not -path './node_modules/*'\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'mktemp -d /workspace/.verify-XXXXXXXX'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cp -r app lib next.config.ts package*.json tsconfig.json /workspace/.verify-RM6yI0Au/ && cp -al node_modules /workspace/.verify-RM6yI0Au/ && cd /workspace/.verify-RM6yI0Au && NEXT_TELEMETRY_DISABLED=1 npm run build'"
+      },
+      {
+        "command": "/bin/bash -lc 'mktemp -d /tmp/product-browser-XXXXXXXX'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cd /tmp/product-browser-RBRoWX4S && npm install --no-audit --no-fund --fetch-retries 1 playwright-core @sparticuz/chromium'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat node_modules/next/dist/docs/01-app/02-guides/adopting-partial-prefetching.md | head -135; cat app/product/page.tsx'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"find node_modules/next -iname '*partial-prefetch*'; cd /workspace/.verify-RM6yI0Au && NEXT_TELEMETRY_DISABLED=1 node_modules/.bin/next start -p 3281 -H 127.0.0.1\""
+      },
+      {
+        "command": "/bin/bash -lc 'head -105 node_modules/next/dist/docs/app/guides/adopting-partial-prefetching.md'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cp next.config.ts /workspace/.verify-RM6yI0Au/ && cd /workspace/.verify-RM6yI0Au && rm package-lock.json && export NEXT_TELEMETRY_DISABLED=1 && npm run build && node_modules/.bin/next start -p 3281 -H 127.0.0.1'"
+      },
+      {
+        "command": "/bin/bash -lc \"cd /tmp/product-browser-RBRoWX4S && cat > check.mjs <<'EOF'\nimport chromium from '@sparticuz/chromium'\nimport {chromium as playwright} from 'playwright-core'\nimport assert from 'node:assert/strict'\nconst browser = await playwright.launch({args: chromium.args,executablePath:await chromium.executablePath(),headless:true})\ntry {\n  const page = await browser.newPage()\n  page.setDefaultTimeout(4000)\n  const gate = Promise.withResolvers()\n  let paused = false\n  let held = 0\n  await page.route('**/product*', async route => {\n    console.log(paused ? 'delaying' : 'prefetch', route.request().url())\n    if (paused) {\n      held++\n      await gate.promise\n    }\n    await route.continue()\n  })\n  await page.goto('http://127.0.0.1:3281/',{waitUntil:'networkidle'})\n  paused=true\n  await page.getByRole('link',{name:'View Product'}).click()\n  await page.getByRole('heading',{name:'Premium Widget'}).waitFor()\n  await page.getByText('Loading inventory…').waitFor()\n  console.log('pending:',await page.locator('main').innerText())\n  assert.equal(await page.getByText(/in stock|Price/).count(),0)\n  assert(held>0)\n  gate.resolve()\n  await page.getByText(/\"'^'\"\\\\d+ in stock\"'$/).waitFor()\n  await page.getByText(/''^Price: '\"\\\\\"'$'\"\\\\d+\\\\.\\\\d{2}\"'$/).waitFor()\n  await page.getByText('\"'Loading inventory…').waitFor({state:'hidden'})\n  console.log('resolved:',await page.locator('main').innerText())\n} finally {await browser.close()}\nEOF\nnode check.mjs\"",
+        "success": false,
+        "exitCode": 1
+      },
+      {
+        "command": "/bin/bash -lc \"cd /tmp/product-browser-RBRoWX4S && ls node_modules/@sparticuz/chromium/bin && ldd /tmp/chromium | grep 'not found'; cat /etc/os-release && curl -sS http://127.0.0.1:3281/ -o /dev/null\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"cd /tmp/product-browser-RBRoWX4S && node -e \\\"process.stdout.write(require('zlib').brotliDecompressSync(require('fs').readFileSync('node_modules/@sparticuz/chromium/bin/al2023.tar.br')))\\\" | tar -xf - && LD_LIBRARY_PATH=\"'$(dirname \"$(find . -name libnspr4.so | head -1)\") node check.mjs'",
+        "success": false,
+        "exitCode": 1
+      },
+      {
+        "command": "/bin/bash -lc 'ls -R /tmp/fonts | head -60; cat /tmp/fonts/fonts.conf | head -50; cd /tmp/product-browser-RBRoWX4S && find . -name libnspr4.so && FONTCONFIG_PATH=/tmp/fonts LD_LIBRARY_PATH=$(dirname \"$(find . -name libnspr4.so | head -1)\") node check.mjs'",
+        "success": false,
+        "exitCode": 1
+      },
+      {
+        "command": "/bin/bash -lc \"cd /tmp/product-browser-RBRoWX4S && sed -i \\\"s/locator('main')/getByRole('main')/g\\\" check.mjs && FONTCONFIG_PATH=/tmp/fonts LD_LIBRARY_PATH=./lib node check.mjs\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'rm -r -- /workspace/.verify-RM6yI0Au /tmp/product-browser-RBRoWX4S && git diff --check && git status --short && git diff -- app/product/page.tsx next.config.ts'",
+        "success": true,
+        "exitCode": 0
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 168,
+      "outputTokens": 2172,
+      "cacheReadTokens": 236782,
+      "cacheWriteTokens": 20493,
+      "reasoningTokens": 126,
+      "totalTokens": 259615
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}

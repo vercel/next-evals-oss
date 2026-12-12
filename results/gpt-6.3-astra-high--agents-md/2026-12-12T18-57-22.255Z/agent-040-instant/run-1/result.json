@@ -1,0 +1,121 @@
+{
+  "status": "passed",
+  "duration": 297.452,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "codex-cli 0.177.3"
+  },
+  "usage": {
+    "inputTokens": 146,
+    "outputTokens": 1886,
+    "cacheReadTokens": 319479,
+    "cacheWriteTokens": 25991,
+    "reasoningTokens": 86,
+    "totalTokens": 347502
+  },
+  "model": "openai/gpt-6.3-astra?reasoningEffort=high",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 3,
+    "toolCalls": {
+      "file_read": 0,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 13,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 13,
+    "webFetches": [],
+    "filesRead": [],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "/bin/bash -lc \"pwd && git status --short && ls -la && cat package.json && find node_modules/next/dist/docs -iname '*loading*' -o -iname '*linking*' -o -iname '*fetching*' && git ls-files | head -150\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat AGENTS.md app/layout.tsx app/page.tsx app/product/page.tsx lib/data.ts next.config.ts tsconfig.json && cat node_modules/next/dist/docs/app/guides/adopting-partial-prefetching.md && cat node_modules/next/dist/docs/app/api-reference/config/next-config-js/partialPrefetching.md'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'head -115 node_modules/next/dist/docs/app/guides/instant-navigation.md && cat .gitignore && node -v && which chromium || which google-chrome || ls ~/.cache/ms-playwright || true'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'check_dir=$(mktemp -d /tmp/product-check.XXXXXXXX) && echo \"$check_dir\" && npm install --prefix \"$check_dir\" --no-audit --no-fund playwright-core @sparticuz/chromium'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git diff --check && git diff -- app/product/page.tsx next.config.ts && NEXT_TELEMETRY_DISABLED=1 npm run build'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git status --short && npm run start -- --hostname 127.0.0.1 --port 3499'"
+      },
+      {
+        "command": "/bin/bash -lc \"cd /tmp/product-check.ObN5gtKS && cat > check.mjs <<'EOF'\nimport chromium from '@sparticuz/chromium'\nimport { chromium as playwright } from 'playwright-core'\nimport assert from 'node:assert/strict'\nconst browser = await playwright.launch({args:chromium.args,executablePath:await chromium.executablePath(),headless:true})\nconst gate = Promise.withResolvers()\ntry {\n  const page = await browser.newPage()\n  page.setDefaultTimeout(5000)\n  page.on('pageerror', console.error)\n  let clicked = false\n  let held = false\n  await page.route('**/product**', async route => {\n    console.log(clicked ? 'holding' : 'prefetch', route.request().url())\n    if (clicked) {\n      held = true\n      await gate.promise\n    }\n    await route.continue()\n  })\n  const prefetch = page.waitForResponse(async response => response.url().includes('/product') && (await response.text()).includes('Premium Widget'))\n  await page.goto('http://127.0.0.1:3499/')\n  await prefetch\n  await page.waitForLoadState('networkidle')\n  clicked = true\n  await page.getByRole('link', {name:'View Product'}).click()\n  await page.getByRole('heading',{name:'Premium Widget'}).waitFor()\n  await page.getByRole('status').waitFor()\n  assert(held)\n  const main = page.locator('main')\n  console.log('Pending:', await main.innerText())\n  assert.doesNotMatch(await main.innerText(), /in stock|Price/)\n  gate.resolve()\n  await page.getByText(/\\\\d+ in stock/).waitFor()\n  await page.getByText(/Price: \\\\\"'$'\"\\\\d+\\\\.\\\\d{2}/).waitFor()\n  assert.equal(await page.getByRole('status').count(),0)\n  console.log('Loaded:', await main.innerText())\n} finally {\n  gate.resolve()\n  await browser.close()\n}\nEOF\nnode check.mjs\"",
+        "success": false,
+        "exitCode": 1
+      },
+      {
+        "command": "/bin/bash -lc \"ldd /tmp/chromium | grep 'not found' && cd /tmp/product-check.ObN5gtKS && ls node_modules/@sparticuz/chromium/bin/ && cat /etc/os-release\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"cd /tmp/product-check.ObN5gtKS && node -e 'require(\\\"fs\\\").createReadStream(\\\"node_modules/@sparticuz/chromium/bin/al2023.tar.br\\\").pipe(require(\\\"zlib\\\").createBrotliDecompress()).pipe(process.stdout)' | tar -xf - && LD_LIBRARY_PATH=\\\"\"'$PWD/lib:$PWD/al2023/lib\" node check.mjs'",
+        "success": false,
+        "exitCode": 1
+      },
+      {
+        "command": "/bin/bash -lc 'ls -R /tmp/fonts | head -40 && cd /tmp/product-check.ObN5gtKS && ls && cat /tmp/fonts/fonts.conf | head -50 && git -C /workspace diff -- tsconfig.json'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cd /tmp/product-check.ObN5gtKS && FONTCONFIG_PATH=/tmp/fonts LD_LIBRARY_PATH=\"$PWD/lib\" node check.mjs'",
+        "success": false,
+        "exitCode": 1
+      },
+      {
+        "command": "/bin/bash -lc \"cd /tmp/product-check.ObN5gtKS && sed -i \\\"s/page.locator('main')/page.getByRole('main')/\\\" check.mjs && FONTCONFIG_PATH=/tmp/fonts LD_LIBRARY_PATH=\\\"\"'$PWD/lib\" node check.mjs'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'mv .next next-env.d.ts /tmp/product-check.ObN5gtKS/ && git restore --worktree -- tsconfig.json && git diff --check && git status --short'",
+        "success": true,
+        "exitCode": 0
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 146,
+      "outputTokens": 1886,
+      "cacheReadTokens": 319479,
+      "cacheWriteTokens": 25991,
+      "reasoningTokens": 86,
+      "totalTokens": 347502
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}

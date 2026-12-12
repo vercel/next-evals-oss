@@ -1,0 +1,111 @@
+{
+  "status": "passed",
+  "duration": 166.548,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "codex-cli 0.177.3"
+  },
+  "usage": {
+    "inputTokens": 100,
+    "outputTokens": 2694,
+    "cacheReadTokens": 294430,
+    "cacheWriteTokens": 29776,
+    "reasoningTokens": 388,
+    "totalTokens": 327000
+  },
+  "model": "openai/gpt-6.3-astra?reasoningEffort=high",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 4,
+    "toolCalls": {
+      "file_read": 0,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 11,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 11,
+    "webFetches": [],
+    "filesRead": [],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "/bin/bash -lc \"pwd; git status --short; ls -la; cat package.json; find . -not -path './node_modules/*' -not -path './.git/*' -not -path './.next/*' -type f | head -150; ls node_modules/next/dist/docs; find node_modules/next/dist/docs -iname '*cache*' -o -iname '*suspense*' -o -iname '*dynamic*' -o -iname '*page.*'\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"cat AGENTS.md next.config.ts app/layout.tsx app/page.tsx 'app/products/[slug]/page.tsx' lib/products.ts tsconfig.json; cat node_modules/next/dist/docs/app/api-reference/config/next-config-js/cacheComponents.md; cat node_modules/next/dist/docs/app/guides/migrating-to-cache-components.md | head -280; ls node_modules/next/dist/docs/app/getting-started/\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cd node_modules/next/dist/docs/app; head -230 getting-started/caching.md; head -105 api-reference/directives/use-cache.md; head -115 api-reference/file-conventions/page.md; head -100 api-reference/config/next-config-js/partialPrefetching.md'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"head -90 node_modules/next/dist/docs/app/api-reference/functions/cacheLife.md; cat .gitignore; node --version; node -p \\\"require('next/package.json').version\\\"; git diff -- package.json\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'npm run build'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git status --short; git diff -- tsconfig.json next-env.d.ts; npm run start -- --hostname 127.0.0.1 --port 3456'"
+      },
+      {
+        "command": "/bin/bash -lc \"node --input-type=module <<'JS'\nfor (const url of ['lamp?currency=EUR','lamp?currency=EUR','unknown']) {\n  let start=performance.now()\n  const res=await fetch('http://127.0.0.1:3456/products/'+url)\n  console.log(url,res.status)\n  for await (const part of res.body) {\n    const html=Buffer.from(part).toString()\n    console.log(Math.round(performance.now()-start), html.length, html.match(/<(nav|p|h1|h2)>.*?<\\\\/\\\\1>|NEXT_HTTP_ERROR_FALLBACK;404|noindex/g))\n  }\n}\nJS\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"node --input-type=module <<'JS'\nimport assert from 'node:assert/strict'\nconst base = 'http://127.0.0.1:3456'\nassert.match(await (await fetch(base)).text(),/href=\\\"\\\\/products\\\\/lamp\\\\?currency=EUR\\\"/)\nfor (const [path,price] of [\n  ['lamp', 'USD 120.00'],\n  ['vase?currency=EUR', 'EUR 73.60'],\n  ['vase', 'USD 80.00'],\n  ['lamp?currency=EUR', 'EUR 110.40'],\n  ['vase?currency=USD', 'USD 80.00'],\n  ['lamp?currency=USD', 'USD 120.00'],\n  ['vase?currency=EUR&currency=USD', 'EUR 73.60']\n]) {\n const [name,other] = path.startsWith('lamp') ? ['Brass lamp','Stone vase'] : ['Stone vase','Brass lamp']\n const start=performance.now()\n const res=await fetch(base+'/products/'+path)\n assert.equal(res.status,200)\n const content=['<nav><a href=\\\"/\\\">Signal Shop</a></nav>', '<p>Signal Shop collection</p>', '<p>Loading product details...</p>', '<h1>'+name+'</h1>', '<p>'+price+'</p>', '<h2>Related products</h2>', '<p>Loading related products...</p>', '<p>'+other+'</p>']\n const times=[]\n let html=''\n for await (const data of res.body) {\n   html+=Buffer.from(data).toString()\n   while (times.length<content.length && html.includes(content[times.length])) times.push(Math.round(performance.now()-start))\n }\n assert.equal(times.length,content.length)\n assert.ok(times[6]<times[7])\n assert.ok(\"'!html.includes('\"'<h1>'+other+'</h1>'))\n console.log(path,price,'frame, details, related in ms', times[2],times[4],times[7])\n}\nconst missing=await (await fetch(base+'/products/missing?currency=EUR')).text()\nassert.match(missing,/NEXT_HTTP_ERROR_FALLBACK;404/)\nassert.doesNotMatch(missing,/Loading related products/)\nconsole.log('Missing product uses notFound()')\nJS\ngit diff --check\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git diff -- app lib next.config.ts; cat .next/types/routes.d.ts | head -80; git ls-files'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git restore --worktree -- next-env.d.ts tsconfig.json; git status --short; git diff --check; npm run build'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git restore --worktree -- next-env.d.ts tsconfig.json; git diff --check; git status --short'",
+        "success": true,
+        "exitCode": 0
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 100,
+      "outputTokens": 2694,
+      "cacheReadTokens": 294430,
+      "cacheWriteTokens": 29776,
+      "reasoningTokens": 388,
+      "totalTokens": 327000
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}

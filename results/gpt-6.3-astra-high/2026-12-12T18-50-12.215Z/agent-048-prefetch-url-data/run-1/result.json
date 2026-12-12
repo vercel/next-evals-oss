@@ -1,0 +1,126 @@
+{
+  "status": "passed",
+  "duration": 239.721,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "codex-cli 0.177.3"
+  },
+  "usage": {
+    "inputTokens": 117,
+    "outputTokens": 1968,
+    "cacheReadTokens": 362246,
+    "cacheWriteTokens": 30575,
+    "reasoningTokens": 99,
+    "totalTokens": 394906
+  },
+  "model": "openai/gpt-6.3-astra?reasoningEffort=high",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 3,
+    "toolCalls": {
+      "file_read": 0,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 14,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 14,
+    "webFetches": [],
+    "filesRead": [],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "/bin/bash -lc \"pwd; ls -la; git status --short; rg --files -g '\"'!node_modules'\"' -g '\"'!**/dist/**'\"' | head -150\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"cat package.json next.config.ts tsconfig.json app/{layout,page}.tsx app/catalog/page.tsx lib/data.ts; git diff; ls __agent_eval__; cat .gitignore; node -v; node -p \\\"require('next/package.json').version\\\"; ls node_modules/next/dist/docs\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'rg -n -i \"runtime prefetch|prefetch.*searchParams|searchParams.*prefetch|unstable_prefetch|prefetch.*runtime|instant navigation\" node_modules/next/dist/docs/app | head -120'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat node_modules/next/dist/docs/app/api-reference/{config/next-config-js/partialPrefetching,file-conventions/route-segment-config/prefetch}.md; head -130 node_modules/next/dist/docs/app/guides/optimizing-prefetching.md; which chromium chromium-browser google-chrome || true; ls -la ~/.cache; npm ls playwright; ls /tmp'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'mkdir -p /tmp/catalog-check; npm install --prefix /tmp/catalog-check --no-fund --no-audit playwright-core @sparticuz/chromium'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'NEXT_TELEMETRY_DISABLED=1 npm run build && NEXT_TELEMETRY_DISABLED=1 npm run start -- --hostname 127.0.0.1 --port 3197'"
+      },
+      {
+        "command": "/bin/bash -lc 'git status --short; git diff -- tsconfig.json; ls /tmp/catalog-check/node_modules; curl -Is http://127.0.0.1:3197/'",
+        "success": false,
+        "exitCode": 7
+      },
+      {
+        "command": "/bin/bash -lc \"cat > /tmp/catalog-check/verify.mjs <<'EOF'\nimport assert from 'node:assert/strict'\nimport { chromium } from 'playwright-core'\nimport chrome from '@sparticuz/chromium'\nconst base = 'http://127.0.0.1:3197'\nconst categories = {\n  featured: ['Featured products', 'Desk Lamp', 'Wool Blanket'],\n  sale: ['Products on sale', 'Canvas Tote', 'Travel Mug'],\n}\nfor (const [slug, expected] of Object.entries(categories)) {\n  const browser = await chromium.launch({executablePath: await chrome.executablePath(), args: chrome.args})\n  try {\n    const page = await browser.newPage()\n    page.on('pageerror', e=>console.error(e))\n    const prefetches = Object.entries(categories).map(([category,items]) =>\n      page.waitForResponse(async res => {\n        const url = new URL(res.url())\n        if(url.pathname \"'!== '\"'/catalog' || url.searchParams.get('category') \"'!== category) return false\n        const body = await res.text()\n        console.log('\"'before click', url.search, res.status(), res.request().headers()['next-router-prefetch'], items.filter(i => body.includes(i)))\n        return items.every(i => body.includes(i))\n      }, {timeout:8000}))\n    await page.goto(base)\n    await Promise.all(prefetches)\n    await page.evaluate(()=> {\n      window.loading = false\n      new MutationObserver(records => {\n        for(const rec of records) for(const n of rec.addedNodes) if (n.textContent?.includes('Loading category...')) window.loading = true\n      }).observe(document.body, { childList:true, subtree:true })\n    })\n    await page.context().setOffline(true)\n    const url = base + '/catalog?category=' + slug\n    const link = page.getByRole('link',{name:expected[0]})\n    assert.equal(await link.getAttribute('href'),url.slice(base.length))\n    const start = Date.now()\n    await link.click({timeout:2000})\n    await page.locator('section h2').waitFor({timeout:2000})\n    assert.equal(page.url(),url)\n    assert.deepEqual(await page.locator('section h2, section li').allTextContents(), expected)\n    assert.equal(await page.evaluate(()=>window.loading),false)\n    console.log('Passed offline navigation', slug, Date.now()-start,'ms')\n  } finally {await browser.close()}\n}\nEOF\nnode /tmp/catalog-check/verify.mjs\"",
+        "success": false,
+        "exitCode": 1
+      },
+      {
+        "command": "/bin/bash -lc \"ldd /tmp/chromium | grep 'not found'; ls /tmp/catalog-check/node_modules/@sparticuz/chromium/bin; cat /etc/os-release; git diff -- tsconfig.json\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"cd /tmp/catalog-check; node -e \\\"require('fs').createReadStream('node_modules/@sparticuz/chromium/bin/al2023.tar.br').pipe(require('zlib').createBrotliDecompress()).pipe(process.stdout)\\\" | tar -xf -; ls lib; LD_LIBRARY_PATH=/tmp/catalog-check/lib node verify.mjs\"",
+        "success": false,
+        "exitCode": 1
+      },
+      {
+        "command": "/bin/bash -lc \"ls -R /tmp/fonts | head -40; cat /tmp/fonts/fonts.conf; ls /usr/share/fonts; ls /tmp/catalog-check/node_modules/@sparticuz/chromium/build; rg 'FONTCONFIG' /tmp/catalog-check/node_modules/@sparticuz/chromium/build/\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cd /tmp/catalog-check; FONTCONFIG_PATH=/tmp/fonts LD_LIBRARY_PATH=/tmp/catalog-check/lib node verify.mjs'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git status --short; git diff -- app/page.tsx lib/data.ts next.config.ts; git diff --check'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git restore --worktree -- tsconfig.json && mv .next next-env.d.ts /tmp/catalog-check/ && git status --short; git diff --check'",
+        "success": true,
+        "exitCode": 0
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 117,
+      "outputTokens": 1968,
+      "cacheReadTokens": 362246,
+      "cacheWriteTokens": 30575,
+      "reasoningTokens": 99,
+      "totalTokens": 394906
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}

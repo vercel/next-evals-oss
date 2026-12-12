@@ -1,0 +1,121 @@
+{
+  "status": "passed",
+  "duration": 197.024,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "codex-cli 0.177.3"
+  },
+  "usage": {
+    "inputTokens": 138,
+    "outputTokens": 3265,
+    "cacheReadTokens": 247240,
+    "cacheWriteTokens": 21205,
+    "reasoningTokens": 473,
+    "totalTokens": 271848
+  },
+  "model": "openai/gpt-6.3-astra?reasoningEffort=high",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 4,
+    "toolCalls": {
+      "file_read": 0,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 13,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 13,
+    "webFetches": [],
+    "filesRead": [],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "/bin/bash -lc 'pwd; ls -la; git status --short; rg --files -g \"!node_modules\" -g \"!dist\" -g \"!build\" -g \"!vendor\" -g \"!coverage\" -g \"!out\" | head -160'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"cat app/page.tsx app/layout.tsx next.config.ts package.json tsconfig.json .gitignore; git diff -- package.json; node --version; node -p 'require(\\\"next/package.json\\\").version'; cat node_modules/next/cache.d.ts | head -100; ls -la app; ls -la /AGENTS.md /workspace/AGENTS.md\"",
+        "success": false,
+        "exitCode": 2
+      },
+      {
+        "command": "/bin/bash -lc 'ls node_modules/@types/node/*sqlite*; cat node_modules/next/dist/server/web/spec-extension/revalidate.d.ts; ls node_modules/next/dist/docs/01-app/03-api-reference/04-functions/*tag*; cat node_modules/next/dist/docs/01-app/03-api-reference/04-functions/updateTag.md | head -110; git ls-files'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"find node_modules/next -iname '*updatetag*' -o -iname '*unstable_cache*'; which chromium || which google-chrome || true; ls /tmp; cat node_modules/next/dist/server/web/spec-extension/unstable-cache.d.ts\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'head -80 node_modules/next/dist/docs/app/api-reference/functions/updateTag.md; head -50 node_modules/next/dist/docs/app/api-reference/functions/cacheTag.md; head -30 node_modules/next/dist/docs/app/api-reference/functions/unstable_cache.md'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'testdir=$(mktemp -d /tmp/posts-test.XXXXXXXX)\necho \"$testdir\"\ncp -R app package.json package-lock.json next.config.ts tsconfig.json \"$testdir\" && cp -al node_modules \"$testdir/\" && cd \"$testdir\" && NEXT_TELEMETRY_DISABLED=1 npm run build'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"git status --short; cat app/page.tsx; rg 'partialPrefetching' node_modules/next/dist/server/config-shared.d.ts | head -c 300\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cd /tmp/posts-test.jHVzyBEN && NEXT_TELEMETRY_DISABLED=1 node_modules/.bin/next start -p 3199 -H 127.0.0.1'"
+      },
+      {
+        "command": "/bin/bash -lc 'curl -sSi http://127.0.0.1:3199/ | head -c 2000'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"cd /tmp/posts-test.jHVzyBEN && cat > smoke.mjs <<'EOF'\nimport assert from 'node:assert/strict'\nconst url = 'http://127.0.0.1:3199/'\nasync function page(init) {\n  const res = await fetch(url, init)\n  const html = await res.text()\n  assert.equal(res.status, 200)\n  const body = html.match(/<main>.*?<\\\\/main>/s)?.[0]\n  console.log(init?.method ?? 'GET', res.headers.get('x-nextjs-cache'), body?.split('</form>')[1])\n  return body\n}\nlet body = await page()\nassert.match(body, /No posts yet/)\nfor (let i = 1; i <= 3; ++i) {\n  const data = new FormData()\n  data.set(body.match(/name=\\\"(\\\\\"'$ACTION_ID_'\"\\\\w+)\\\"/)[1], '')\n  data.set('title', 'Post '+i)\n  data.set('content', 'Content '+i)\n  const response = await page({ method: 'POST', headers: {origin: new URL(url).origin}, body: data })\n  assert.ok(response.includes('<h2>Post '+i+'</h2><p>Content '+i+'</p>'))\n  body = await page()\n  assert.equal(body, response)\n  assert.equal(body.match(/<article>/g).length, i)\n  assert.equal(await page(), body)\n}\nEOF\nnode smoke.mjs\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'set -e\ncp -R app next.config.ts tsconfig.json /tmp/posts-test.jHVzyBEN/\ncd /tmp/posts-test.jHVzyBEN\nmv posts.jsonl first-run.jsonl\nexport NEXT_TELEMETRY_DISABLED=1\nnpm run build\nnode_modules/.bin/next start -p 3199 -H 127.0.0.1 &\npid=$!\ntrap '\"'kill \\\"\"'$pid\"'\"' EXIT\ncurl --silent --retry 5 --retry-connrefused http://127.0.0.1:3199/ -o /dev/null\nnode smoke.mjs\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git diff --check; git status --short; git diff -- app .gitignore next.config.ts; cat app/actions.ts app/posts.ts'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"rm -r -- '/tmp/posts-test.jHVzyBEN'\"",
+        "success": true,
+        "exitCode": 0
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 138,
+      "outputTokens": 3265,
+      "cacheReadTokens": 247240,
+      "cacheWriteTokens": 21205,
+      "reasoningTokens": 473,
+      "totalTokens": 271848
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}

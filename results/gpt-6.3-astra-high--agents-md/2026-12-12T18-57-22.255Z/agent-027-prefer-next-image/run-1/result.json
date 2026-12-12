@@ -1,0 +1,93 @@
+{
+  "status": "passed",
+  "duration": 186.731,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "codex-cli 0.177.3"
+  },
+  "usage": {
+    "inputTokens": 62,
+    "outputTokens": 1527,
+    "cacheReadTokens": 130730,
+    "cacheWriteTokens": 16041,
+    "reasoningTokens": 164,
+    "totalTokens": 148360
+  },
+  "model": "openai/gpt-6.3-astra?reasoningEffort=high",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 3,
+    "toolCalls": {
+      "file_read": 0,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 7,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 7,
+    "webFetches": [],
+    "filesRead": [],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "/bin/bash -lc \"pwd; git status --short; ls -a; rg -n 'ProductGallery|imageUrl|next/image|<img\\\\b' --glob '\"'!node_modules/**'\"' --glob '\"'!*.lock'\"' | head -150; ls node_modules/next/dist/docs/; find node_modules/next/dist/docs -iname '*image*'\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat AGENTS.md; ls -la app; cat app/*.tsx next.config.ts package.json tsconfig.json; cat node_modules/next/dist/docs/app/getting-started/images.md; head -120 node_modules/next/dist/docs/app/api-reference/components/image.md; git ls-files | head -60'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"git diff --check; cat .gitignore; node -v; node -p \\\"require.resolve('sharp')\\\"; ./node_modules/.bin/tsc --noEmit --incremental false\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'mkdir -p /tmp/gallery-photos; for photo in 1505740420928-5e560c06d30e 1523275335684-37898b6baf30 1542291026-7eec264c27ff; do curl -fsSL --max-time 12 \"https://images.unsplash.com/photo-$photo?w=600&h=400&fit=crop&q=90\" -o \"/tmp/gallery-photos/$photo.jpg\" & done; wait; file /tmp/gallery-photos/*'",
+        "success": false,
+        "exitCode": 127
+      },
+      {
+        "command": "/bin/bash -lc \"ls -lh /tmp/gallery-photos; node --input-type=module <<'NODE'\nimport sharp from 'sharp'\nimport fs from 'node:fs'\nfor (const [index, name] of fs.readdirSync('/tmp/gallery-photos').sort().entries()) {\n  console.log(await sharp('/tmp/gallery-photos/'+name).resize(300, 200).jpeg({ quality: 90 }).toFile('/tmp/photo-'+(index+1)+'.jpg'))\n}\nNODE\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'mkdir -p public; for number in 1 2 3; do cp \"/tmp/photo-$number.jpg\" \"public/product-$number.jpg\"; done\ncheckdir=$(mktemp -d); cp -r app public package.json tsconfig.json next.config.ts \"$checkdir\"; ln -s \"$PWD/node_modules\" \"$checkdir/node_modules\"; cd \"$checkdir\"; echo \"$checkdir\"; NEXT_TELEMETRY_DISABLED=1 npm run build -- --webpack'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git status --short; git diff -- app/ProductGallery.tsx; cd /tmp/tmp.6H5mfg610z\nNEXT_TELEMETRY_DISABLED=1 ./node_modules/.bin/next start -H 127.0.0.1 -p 3456 &\nserver=$!\ntrap '\"'kill \\\"\"'$server\"'\"' EXIT\ncurl -fsS --retry 5 --retry-connrefused http://127.0.0.1:3456/ -o gallery.html\nnode --input-type=module <<'NODE'\nimport fs from 'node:fs'\nimport assert from 'node:assert/strict'\nimport sharp from 'sharp'\nconst markup = fs.readFileSync('gallery.html','utf8')\nconst images = markup.split('Product Gallery')[1].match(/<img [\"'^>]*>/g)\nassert.equal(images.length,3)\nfor (const [i,tag] of images.entries()) {\n  const n = i+1\n  assert.ok(tag.includes('\"'alt=\\\"Product '+n+'\\\"') && tag.includes('width=\\\"300\\\"') && tag.includes('height=\\\"200\\\"'))\n  const url = new URL(tag.match(/ src=\\\"([\"'^\"]+)\"/)[1].replaceAll('\"'&amp;', '&'), 'http://127.0.0.1:3456')\n  assert.equal(url.searchParams.get('url'), '/product-'+n+'.jpg')\n  const response = await fetch(url)\n  assert.equal(response.status,200)\n  const {width,height}=await sharp(Buffer.from(await response.arrayBuffer())).metadata()\n  assert.deepEqual([width,height],[300,200])\n  console.log('Product',n,response.status, width,height)\n}\nNODE\"",
+        "success": true,
+        "exitCode": 0
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 62,
+      "outputTokens": 1527,
+      "cacheReadTokens": 130730,
+      "cacheWriteTokens": 16041,
+      "reasoningTokens": 164,
+      "totalTokens": 148360
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}

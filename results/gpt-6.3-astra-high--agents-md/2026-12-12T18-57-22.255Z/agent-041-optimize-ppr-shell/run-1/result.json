@@ -1,0 +1,114 @@
+{
+  "status": "passed",
+  "duration": 264.694,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "codex-cli 0.177.3"
+  },
+  "usage": {
+    "inputTokens": 138,
+    "outputTokens": 4058,
+    "cacheReadTokens": 396102,
+    "cacheWriteTokens": 35313,
+    "reasoningTokens": 807,
+    "totalTokens": 435611
+  },
+  "model": "openai/gpt-6.3-astra?reasoningEffort=high",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 4,
+    "toolCalls": {
+      "file_read": 0,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 12,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 12,
+    "webFetches": [],
+    "filesRead": [],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "/bin/bash -lc \"pwd && ls -la && git status --short && cat package.json && ls node_modules/next/dist/docs/ && rg --files -g '\"'!node_modules'\"' -g '\"'!public/**'\"' | head -200\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat AGENTS.md next.config.ts tsconfig.json && for file in app/*; do echo ---$file; cat \"$file\"; done && rg -il '\"'partial prerendering|partial pre-rendering' node_modules/next/dist/docs/app | head -50 && ls -la __agent_eval__\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"cat node_modules/next/dist/docs/app/getting-started/caching.md && cat node_modules/next/dist/docs/app/api-reference/file-conventions/loading.md && rg -n -i 'suspense|stream|deduplic|parallel|memoiz' node_modules/next/dist/docs/app/getting-started/fetching-data.md\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"cat node_modules/next/dist/docs/app/api-reference/config/next-config-js/partialPrefetching.md && cat .gitignore && node -v && node -p \\\"require('next/package.json').version\\\" && NEXT_TELEMETRY_DISABLED=1 npm run build\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"git status --short && git diff tsconfig.json && node -e \\\"const html = require('fs').readFileSync('.next/server/app/index.html','utf8'); console.log(html.length,html.split('<body>')[1].split('<script')[0])\\\" && cat node_modules/next/dist/docs/app/guides/streaming.md | head -170\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"head -110 node_modules/next/dist/docs/app/getting-started/error-handling.md && head -100 node_modules/next/dist/docs/app/api-reference/functions/unstable_rethrow.md && cat node_modules/next/dist/docs/app/getting-started/fetching-data.md | sed -n '330,375p'\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'NEXT_TELEMETRY_DISABLED=1 npm run build && cat .next/server/app/index.html'"
+      },
+      {
+        "command": "/bin/bash -lc 'cat app/*.tsx app/dashboard.ts && git diff --stat && git status --short'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'tmpdir=$(mktemp -d)\necho \"$tmpdir\"\ncat > \"$tmpdir/mock.cjs\" <<'\"'EOF'\nconst originalFetch = globalThis.fetch\nlet calls = 0\nglobalThis.fetch = async (input, init) => {\n  if ((input.url ?? input.toString()) \"'!== '\"'https://api.example.com/dashboard') {\n    return originalFetch(input, init)\n  }\n  const id = ++calls\n  console.log('Dashboard fetch', id)\n  await new Promise(resolve => setTimeout(resolve, 700))\n  if (id === 3) return new Response('', {status:503})\n  if (id === 4) throw new TypeError('mock offline')\n  return Response.json({\n    totalRevenue: 12345,\n    totalInvoices: 124,\n    revenue: [{month: 'December', amount: 5432}],\n    invoices: [{id: '1', name: 'Customer' + id, amount: 9876}],\n  })\n}\nEOF\nNEXT_TELEMETRY_DISABLED=1 node --require=\\\"\"'$tmpdir/mock.cjs\" node_modules/next/dist/bin/next start --hostname 127.0.0.1 -p 3355'"
+      },
+      {
+        "command": "/bin/bash -lc \"cat > /tmp/tmp.Kaj6HptWk2/check.mjs <<'EOF'\nimport assert from 'node:assert/strict'\nimport {readFileSync} from 'node:fs'\nconst html = readFileSync('.next/server/app/index.html', 'utf8')\nfunction checkShell(shell) {\n  for (const heading of ['Dashboard', 'Total Revenue', 'Total Invoices', 'Revenue', 'Latest Invoices']) {\n    assert(shell.includes('>'+heading+'</h'), 'missing heading: '+heading)\n  }\n  assert.equal(shell.match(/<template id=\\\"B:/g)?.length, 4)\n  assert(\"'!shell.includes('\"'Loading dashboard...'))\n  assert(\"'!shell.includes('\"'Customer'))\n  assert(\"'!shell.includes('\"'12,345'))\n}\ncheckShell(html)\nfor (let id = 1; id <= 4; id++) {\n  const time = Date.now()\n  const res = await fetch('http://127.0.0.1:3355/')\n  assert.equal(res.status,200)\n  let shell, start\n  let result = ''\n  for await (const chunk of res.body.pipeThrough(new TextDecoderStream())) {\n    result += chunk\n    if (\"'!shell && result.includes('\"'</main>')) {\n      start = Date.now() - time\n      shell = result\n    }\n  }\n  checkShell(shell)\n  const end = Date.now() - time\n  console.log({id,shellMs:start,fullMs:end})\n  assert(end-start>400)\n  const dynamic = result.slice(shell.length).replace(/<script.*?<\\\\/script>/gs,'').replace(/<[\"'^>]*>/g,'\"'')\n  console.log(dynamic)\n  if (id<=2) {\n    for (const expected of ['\"'$12,345'\"','124','December: \"'$5,432'\"','Customer'+id+' - \"'$9,876'\"']) {\n      assert(dynamic.includes(expected),expected)\n    }\n  } else {\n    assert.equal(dynamic.match(/unavailable/ig)?.length,4)\n  }\n}\nEOF\nnode /tmp/tmp.Kaj6HptWk2/check.mjs\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git diff --check && git diff -- app next.config.ts && cat app/dashboard.ts app/Skeleton.tsx && git status --short'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git show HEAD:tsconfig.json > tsconfig.json && mv .next /tmp/tmp.Kaj6HptWk2/build && mv next-env.d.ts /tmp/tmp.Kaj6HptWk2/next-env.d.ts && ./node_modules/.bin/tsc --noEmit --incremental false && git diff --check && git status --short'",
+        "success": true,
+        "exitCode": 0
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 138,
+      "outputTokens": 4058,
+      "cacheReadTokens": 396102,
+      "cacheWriteTokens": 35313,
+      "reasoningTokens": 807,
+      "totalTokens": 435611
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "status": "passed",
+  "duration": 157.36,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "codex-cli 0.177.3"
+  },
+  "usage": {
+    "inputTokens": 56,
+    "outputTokens": 1586,
+    "cacheReadTokens": 90023,
+    "cacheWriteTokens": 14295,
+    "reasoningTokens": 94,
+    "totalTokens": 105960
+  },
+  "model": "openai/gpt-6.3-astra?reasoningEffort=high",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 3,
+    "toolCalls": {
+      "file_read": 0,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 6,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 6,
+    "webFetches": [],
+    "filesRead": [],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "/bin/bash -lc \"pwd && ls -la && git status --short && rg --files -g '\"'!node_modules'\"' -g '\"'!*.lock'\"' -g '\"'!package-lock.json'\"' | head -160\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"cat app/page.tsx app/layout.tsx package.json next.config.ts tsconfig.json .gitignore && node -v && node -p 'require(\\\"next/package.json\\\").version' && git diff -- package.json && ls node_modules/next/dist/docs/01-app/03-api-reference/04-functions/*after*\"",
+        "success": false,
+        "exitCode": 2
+      },
+      {
+        "command": "/bin/bash -lc \"find node_modules/next -name 'after.md*' -o -name 'connection.md*' | xargs -r cat | head -160 && git ls-files\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cp tsconfig.json /tmp/welcome-tsconfig-original.json && NEXT_TELEMETRY_DISABLED=1 npm run build'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"node --input-type=module <<'JS'\nimport http from 'node:http'\nimport { spawn } from 'node:child_process'\nimport { once } from 'node:events'\nimport assert from 'node:assert/strict'\nimport { setTimeout as pause } from 'node:timers/promises'\nconst requests = []\nconst mock = http.createServer(async (req, res) => {\n  let body = ''\n  for await (const chunk of req) body += chunk\n  requests.push({method: req.method, body: JSON.parse(body), res})\n})\nmock.listen(0, '127.0.0.1')\nawait once(mock, 'listening')\nconst next = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '-p', '36218', '-H', '127.0.0.1'], {\n  env: {...process.env, ANALYTICS_URL: 'http://127.0.0.1:' + mock.address().port, NEXT_TELEMETRY_DISABLED: '1'},\n  stdio: 'inherit'\n})\ntry {\n  const url = 'http://127.0.0.1:36218/'\n  for(let i=0; i<100; i++) {\n    try {await fetch(url + 'favicon.ico'); break} catch {await pause(50)}\n  }\n  for(let i=0; i<2; i++) {\n    const response = await fetch(url,{signal:AbortSignal.timeout(3000)})\n    assert.equal(response.status,200)\n    assert.match(await response.text(), /<h1>Welcome<\\\\/h1>/)\n    for(let n=0; n<100 && \"'!requests[i]; n++) await pause(10)\n    assert.equal(requests.length,i+1)\n    const {method,body,res} = requests[i]\n    assert.equal(method,'\"'POST')\n    assert.deepEqual(body,{event:'page_view',path:'/'})\n    assert.equal(res.destroyed,false)\n    console.log('Received full page before analytics reply for visit', i+1, body)\n    res.writeHead(i===0 ? 503 : 204).end()\n    await pause(100)\n  }\n  assert.equal(requests.length,2)\n} finally {\n  mock.closeAllConnections()\n  mock.close()\n  next.kill()\n}\nJS\ngit status --short && git diff -- tsconfig.json\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cp /tmp/welcome-tsconfig-original.json tsconfig.json && build_dir=$(mktemp -d) && mv .next next-env.d.ts \"$build_dir/\" && git status --short && git diff --check && cat app/analytics.ts app/page.tsx'",
+        "success": true,
+        "exitCode": 0
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 56,
+      "outputTokens": 1586,
+      "cacheReadTokens": 90023,
+      "cacheWriteTokens": 14295,
+      "reasoningTokens": 94,
+      "totalTokens": 105960
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}
