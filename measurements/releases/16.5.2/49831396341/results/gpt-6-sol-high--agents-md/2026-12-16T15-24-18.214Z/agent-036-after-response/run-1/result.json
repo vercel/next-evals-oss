@@ -1,0 +1,128 @@
+{
+  "status": "passed",
+  "duration": 185.584,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "codex-cli 0.178.0"
+  },
+  "usage": {
+    "inputTokens": 42,
+    "outputTokens": 5335,
+    "cacheReadTokens": 258646,
+    "cacheWriteTokens": 26500,
+    "reasoningTokens": 2562,
+    "totalTokens": 290523
+  },
+  "model": "openai/gpt-6-sol?reasoningEffort=high",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 5,
+    "toolCalls": {
+      "file_read": 0,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 14,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 14,
+    "webFetches": [],
+    "filesRead": [],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "/bin/bash -lc \"pwd && rg --files -g 'AGENTS.md' -g 'package.json' -g 'app/**' -g 'src/**' -g '\"'!node_modules'\"' | head -100\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"rg -n 'after\\\\(|after response|after the response|after-response|analytics' node_modules/next/dist/docs -g '*.md' -g '*.mdx' | head -100\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"sed -n '1,240p' node_modules/next/dist/docs/app/api-reference/functions/after.md && sed -n '1,110p' node_modules/next/dist/docs/app/guides/background-jobs.md && sed -n '225,315p' node_modules/next/dist/docs/app/guides/prefetching.md\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"cat AGENTS.md && cat package.json && sed -n '1,200p' app/page.tsx && sed -n '1,180p' app/layout.tsx && rg --files -g '\"'!node_modules'\"' | head -100\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"rg -n 'analytics|ANALYTICS|page.view|page_view' -g '\"'!node_modules'\"' -g '\"'!package-lock.json'\"' .\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"cat next.config.ts && cat tsconfig.json && rg -n 'connection\\\\(|force-dynamic|dynamic.*deprecated|cacheComponents' node_modules/next/dist/docs/app/api-reference/functions/connection.md node_modules/next/dist/docs/app/api-reference/file-conventions/route-segment-config -g '*.md' | head -100\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"sed -n '1,110p' node_modules/next/dist/docs/app/api-reference/functions/connection.md && cat .gitignore 2>/dev/null || true && git status --short\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"sed -n '1,100p' app/page.tsx && sed -n '1,140p' lib/analytics.ts && cat .env.example && git status --short\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'npx tsc --noEmit'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'npm run build'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"git diff -- tsconfig.json && git status --short && rg -n 'jsx|include' tsconfig.json\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"node --input-type=module <<'EOF'\nimport http from 'node:http'\nimport { spawn } from 'node:child_process'\nimport { once } from 'node:events'\nimport assert from 'node:assert/strict'\n\nlet received\nlet resolveEvent\nconst eventReceived = new Promise((resolve) => { resolveEvent = resolve })\nconst analytics = http.createServer(async (req, res) => {\n  let body = ''\n  for await (const chunk of req) body += chunk\n  received = { method: req.method, body: JSON.parse(body), authorization: req.headers.authorization }\n  resolveEvent()\n  setTimeout(() => { res.writeHead(200); res.end() }, 2500)\n})\nanalytics.listen(0, '127.0.0.1')\nawait once(analytics, 'listening')\nconst analyticsPort = analytics.address().port\nconst next = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '-p', '33457'], {\n  env: { ...process.env, ANALYTICS_ENDPOINT: \"'`http://127.0.0.1:${analyticsPort}/events`, ANALYTICS_TOKEN: '\"'test-token', NEXT_TELEMETRY_DISABLED: '1' },\n  stdio: ['ignore', 'pipe', 'pipe'],\n})\ntry {\n  let output = ''\n  next.stdout.on('data', (chunk) => { output += chunk })\n  next.stderr.on('data', (chunk) => { output += chunk })\n  const deadline = Date.now() + 15000\n  while (\"'!output.includes('\"'Ready in') && Date.now() < deadline) await new Promise((r) => setTimeout(r, 50))\n  assert.match(output, /Ready in/, \"'`Next.js did not start: ${output}`)\n  const started = performance.now()\n  const response = await fetch('\"'http://127.0.0.1:33457/')\n  const html = await response.text()\n  const elapsed = Math.round(performance.now() - started)\n  assert.equal(response.status, 200)\n  assert.match(html, /Welcome/)\n  assert.ok(elapsed < 2000, \"'`Page took ${elapsed}ms, so analytics may have blocked it`)\n  await Promise.race([eventReceived, new Promise((_, reject) => setTimeout(() => reject(new Error('\"'Analytics event was not sent')), 5000))])\n  assert.deepEqual(received, { method: 'POST', body: { event: 'page_view', path: '/' }, authorization: 'Bearer test-token' })\n  console.log(\"'`Page returned in ${elapsed}ms; delayed analytics POST received with expected payload.`)\n} finally {\n  next.kill('\"'SIGTERM')\n  analytics.close()\n}\nEOF\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"git show HEAD:tsconfig.json > tsconfig.json\npython3 - <<'PY'\nfrom pathlib import Path\nimport shutil\nroot = Path('/workspace')\nfor name in ('next-env.d.ts', 'tsconfig.tsbuildinfo'):\n    path = root / name\n    if path.is_file():\n        path.unlink()\nbuild_dir = root / '.next'\nif build_dir.is_dir() and not build_dir.is_symlink():\n    shutil.rmtree(build_dir)\nPY\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"git status --short && git diff -- app/page.tsx tsconfig.json && sed -n '1,100p' lib/analytics.ts && cat .env.example\"",
+        "success": true,
+        "exitCode": 0
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 42,
+      "outputTokens": 5335,
+      "cacheReadTokens": 258646,
+      "cacheWriteTokens": 26500,
+      "reasoningTokens": 2562,
+      "totalTokens": 290523
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}
