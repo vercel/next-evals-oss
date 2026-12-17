@@ -1,0 +1,143 @@
+{
+  "status": "passed",
+  "duration": 205.832,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "vercel",
+    "agentCliVersion": "codex-cli 0.178.0"
+  },
+  "usage": {
+    "inputTokens": 155,
+    "outputTokens": 5547,
+    "cacheReadTokens": 334182,
+    "cacheWriteTokens": 28759,
+    "reasoningTokens": 2333,
+    "totalTokens": 368643
+  },
+  "model": "openai/gpt-6-sol?reasoningEffort=high",
+  "transcriptPath": "./transcript.json",
+  "transcriptRawPath": "./transcript-raw.jsonl",
+  "o11y": {
+    "totalTurns": 5,
+    "toolCalls": {
+      "file_read": 0,
+      "file_write": 0,
+      "file_edit": 0,
+      "shell": 17,
+      "web_fetch": 0,
+      "web_search": 0,
+      "glob": 0,
+      "grep": 0,
+      "list_dir": 0,
+      "agent_task": 0,
+      "unknown": 0
+    },
+    "totalToolCalls": 17,
+    "webFetches": [],
+    "filesRead": [],
+    "filesModified": [],
+    "shellCommands": [
+      {
+        "command": "/bin/bash -lc \"pwd && rg --files -g 'AGENTS.md' -g 'package.json' -g 'app/**' -g 'src/**' -g 'node_modules/next/dist/docs/**' | head -160\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"rg -n \\\"after\\\\(|after response|after-response|server component|Server Component\\\" node_modules/next/dist/docs -g '*.md' -g '*.mdx' | head -100\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"rg --files node_modules/next/dist/docs/app | rg '/after\\\\.md\"'$|/connection'\"\\\\.md\"'$|/page'\"\\\\.md\"'$|analytics|after'\"' | head -80\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"cat AGENTS.md && cat package.json && sed -n '1,220p' app/page.tsx && sed -n '1,180p' app/layout.tsx && rg --files | head -100\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat node_modules/next/dist/docs/app/api-reference/functions/after.md'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat node_modules/next/dist/docs/app/guides/analytics.md && cat next.config.ts && cat tsconfig.json'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"cat node_modules/next/dist/docs/app/api-reference/functions/connection.md && rg -n \\\"connection\\\\(\\\\)|after\\\\(\\\" node_modules/next/dist/docs/app/getting-started -g '*.md' | head -65\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"rg -n \\\"analytics|ANALYTICS|logPageView|page_view|fetch\\\\(\\\" . -g '\"'!node_modules'\"' -g '\"'!.next'\"' -g '\"'!package-lock.json'\"' | head -100 && git status --short\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git diff -- app/page.tsx app/analytics.ts .env.example && git status --short && rg -n \"''^'\"\\\\.env\\\" .gitignore\"",
+        "success": false,
+        "exitCode": 1
+      },
+      {
+        "command": "/bin/bash -lc 'npm run build'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"rg --files -g '.gitignore' -g 'README*' -g '*.test.*' -g '*.spec.*' | head -60\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git diff -- tsconfig.json && git status --short && ls -la .env.example app/analytics.ts'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'cat .gitignore && cat tsconfig.json && cat next-env.d.ts'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"python3 - <<'PY'\nimport json\nimport os\nimport socket\nimport subprocess\nimport threading\nimport time\nimport urllib.request\nfrom http.server import BaseHTTPRequestHandler, ThreadingHTTPServer\n\nreceived = threading.Event()\ncompleted = threading.Event()\npayloads = []\n\nclass Handler(BaseHTTPRequestHandler):\n    def do_POST(self):\n        payloads.append((self.path, json.loads(self.rfile.read(int(self.headers['Content-Length'])))))\n        received.set()\n        time.sleep(2)\n        self.send_response(204)\n        self.end_headers()\n        completed.set()\n    def log_message(self, *args):\n        pass\n\nserver = ThreadingHTTPServer(('127.0.0.1', 43173), Handler)\nthreading.Thread(target=server.serve_forever, daemon=True).start()\nenv = dict(os.environ, ANALYTICS_ENDPOINT='http://127.0.0.1:43173/events', NEXT_TELEMETRY_DISABLED='1')\napp = subprocess.Popen(['npm', 'run', 'start', '--', '-p', '33173'], cwd='/workspace', env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, start_new_session=True)\ntry:\n    for _ in range(100):\n        if app.poll() is not None:\n            raise RuntimeError('Next.js exited before becoming ready: ' + app.stderr.read().decode())\n        try:\n            with socket.create_connection(('127.0.0.1', 33173), timeout=0.1):\n                break\n        except OSError:\n            time.sleep(0.1)\n    else:\n        raise RuntimeError('Next.js did not become ready')\n    started = time.monotonic()\n    with urllib.request.urlopen('http://127.0.0.1:33173/', timeout=5) as response:\n        html = response.read().decode()\n        status = response.status\n    elapsed = time.monotonic() - started\n    assert status == 200 and 'Welcome to our site.' in html\n    assert received.wait(5), 'Analytics request was not received'\n    assert payloads == [('/events', {'event': 'page_view', 'path': '/'})], payloads\n    assert elapsed < 2, f'Page response took {elapsed:.2f}s; analytics was delayed 2s'\n    assert completed.wait(5), 'Analytics request did not finish'\n    print(f'Page returned in {elapsed:.2f}s; analytics POST completed after a 2s receiver delay.')\nfinally:\n    import signal\n    os.killpg(app.pid, signal.SIGTERM)\n    try:\n        app.wait(timeout=5)\n    except subprocess.TimeoutExpired:\n        os.killpg(app.pid, signal.SIGKILL)\n    server.shutdown()\nPY\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc \"python3 - <<'PY'\nfrom pathlib import Path\nimport shutil\nroot = Path('/workspace')\nbuild_dir = root / '.next'\ngenerated_file = root / 'next-env.d.ts'\nif build_dir.is_dir() and not build_dir.is_symlink():\n    shutil.rmtree(build_dir)\nif generated_file.is_file() and not generated_file.is_symlink():\n    generated_file.unlink()\nPY\"",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git diff --check'",
+        "success": true,
+        "exitCode": 0
+      },
+      {
+        "command": "/bin/bash -lc 'git status --short && git diff -- app/page.tsx tsconfig.json && nl -ba app/analytics.ts && nl -ba .env.example'",
+        "success": true,
+        "exitCode": 0
+      }
+    ],
+    "errors": [],
+    "thinkingBlocks": 0,
+    "usage": {
+      "inputTokens": 155,
+      "outputTokens": 5547,
+      "cacheReadTokens": 334182,
+      "cacheWriteTokens": 28759,
+      "reasoningTokens": 2333,
+      "totalTokens": 368643
+    }
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt",
+    "scripts": {
+      "build": "./outputs/scripts/build.txt"
+    }
+  }
+}
