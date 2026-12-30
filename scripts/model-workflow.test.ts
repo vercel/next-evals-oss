@@ -91,6 +91,10 @@ test('model registration automation is restricted to merged main', async () => {
   );
   assert.match(
     workflow,
+    /contains\(fromJSON\('\["OWNER", "MEMBER", "COLLABORATOR"\]'\), github\.event\.review\.author_association\)/,
+  );
+  assert.match(
+    workflow,
     /PR_NUMBER: \$\{\{ inputs\.prNumber \|\| github\.event\.pull_request\.number \}\}/,
   );
   assert.match(workflow, /roboeve\[bot\]/);
